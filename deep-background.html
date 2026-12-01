@@ -295,5 +295,23 @@ body {
   <p>These videos are for active CapPlan Business subscribers. If you don't have a subscription yet, <a href="/">start a free 14-day trial</a>.</p>
 </div>
 
+<script src="capplan-auth.js"></script>
+<script>
+(async function() {
+  // Gate: require any active suite (business or personal) or active trial.
+  // Redirect unauthenticated users and those without access to the landing page.
+  if (typeof CapPlanAuth === 'undefined') return; // fail open if auth not loaded
+  try {
+    const suites = await CapPlanAuth.getActiveSuites();
+    if (!suites || suites.length === 0) {
+      // Not authenticated or no active suite — send to landing page
+      window.location.replace('/');
+    }
+  } catch (e) {
+    // Fail open on error so a broken auth check doesn't lock out subscribers
+    console.warn('Deep Background auth check failed:', e);
+  }
+})();
+</script>
 </body>
 </html>
