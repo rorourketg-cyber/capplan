@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Background — CapPlan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #f7f8fc;
+  --panel: #ffffff;
+  --border: #e2e6ef;
+  --t1: #0f1a2e;
+  --t2: #4a5568;
+  --t3: #8795a8;
+  --navy: #1B3F6E;
+  --navy-mid: #2a5298;
+  --navy-soft: rgba(27,63,110,0.07);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--t1);
+  min-height: 100vh;
+}
+
+/* ── HEADER ─────────────────────────────────────────────────────── */
+.hdr {
+  background: var(--navy);
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hdr-logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none;
+}
+.hdr-mark {
+  width: 32px; height: 32px; border-radius: 6px;
+  background: rgba(255,255,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 17px; font-weight: 700; color: #fff;
+}
+.hdr-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px; font-weight: 700; color: #fff;
+}
+.hdr-back {
+  font-size: 13px; color: rgba(255,255,255,0.65);
+  text-decoration: none;
+  display: flex; align-items: center; gap: 5px;
+}
+.hdr-back:hover { color: #fff; }
+
+/* ── PAGE HERO ───────────────────────────────────────────────────── */
+.page-hero {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+  padding: 48px 24px 44px;
+  text-align: center;
+  color: #fff;
+}
+.page-hero .eyebrow {
+  font-size: 12px; font-weight: 600; letter-spacing: 2px;
+  text-transform: uppercase; color: rgba(255,255,255,0.6);
+  margin-bottom: 14px;
+}
+.page-hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 38px; font-weight: 900;
+  margin-bottom: 14px; line-height: 1.15;
+}
+.page-hero p {
+  font-size: 16px; color: rgba(255,255,255,0.75);
+  max-width: 580px; margin: 0 auto; line-height: 1.65;
+}
+.db-badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 20px;
+  padding: 5px 16px;
+  font-size: 12px; font-weight: 600; letter-spacing: 1px;
+  color: rgba(255,255,255,0.9);
+  margin-bottom: 20px;
+  text-transform: uppercase;
+}
+
+/* ── EPISODE LIST ────────────────────────────────────────────────── */
+.episodes {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 48px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* ── EPISODE CARD ────────────────────────────────────────────────── */
+.ep-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 16px rgba(15,26,46,0.07);
+}
+.ep-header {
+  padding: 28px 32px 22px;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border);
+}
+.ep-num {
+  flex-shrink: 0;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 18px; font-weight: 700;
+  color: #fff;
+}
+.ep-meta { flex: 1; }
+.ep-category {
+  font-size: 11px; font-weight: 600; letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.ep-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 700;
+  color: var(--t1);
+  margin-bottom: 8px;
+  line-height: 1.25;
+}
+.ep-desc {
+  font-size: 14px; color: var(--t2); line-height: 1.6;
+}
+.ep-video {
+  aspect-ratio: 16/9;
+}
+.ep-video iframe {
+  width: 100%; height: 100%;
+  border: none; display: block;
+}
+
+/* Episode colour worlds */
+.ep-tvm   .ep-num { background: #1B3F6E; }
+.ep-tvm   .ep-category { color: #1B3F6E; }
+.ep-tvm   .ep-header { border-top: 4px solid #1B3F6E; }
+
+.ep-ecf   .ep-num { background: #1a5c38; }
+.ep-ecf   .ep-category { color: #1a5c38; }
+.ep-ecf   .ep-header { border-top: 4px solid #1a5c38; }
+
+.ep-cb    .ep-num { background: #1a5c38; }
+.ep-cb    .ep-category { color: #1a5c38; }
+.ep-cb    .ep-header { border-top: 4px solid #1a5c38; }
+
+.ep-rm    .ep-num { background: #7a4a1a; }
+.ep-rm    .ep-category { color: #7a4a1a; }
+.ep-rm    .ep-header { border-top: 4px solid #7a4a1a; }
+
+.ep-lf    .ep-num { background: #4a1a7a; }
+.ep-lf    .ep-category { color: #4a1a7a; }
+.ep-lf    .ep-header { border-top: 4px solid #4a1a7a; }
+
+/* ── SUBSCRIBER NOTE ─────────────────────────────────────────────── */
+.sub-note {
+  max-width: 860px;
+  margin: 0 auto 0;
+  padding: 0 24px 48px;
+  text-align: center;
+}
+.sub-note p {
+  font-size: 13px; color: var(--t3); line-height: 1.6;
+}
+.sub-note a { color: var(--navy-mid); text-decoration: none; }
+.sub-note a:hover { text-decoration: underline; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .page-hero h1 { font-size: 28px; }
+  .ep-header { padding: 20px; }
+  .ep-title { font-size: 19px; }
+  .episodes { gap: 28px; padding: 32px 16px 56px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <a class="hdr-logo" href="/">
+    <div class="hdr-mark">C</div>
+    <div class="hdr-name">CapPlan</div>
+  </a>
+  <a class="hdr-back" href="/">← Back to CapPlan</a>
+</header>
+
+<!-- PAGE HERO -->
+<div class="page-hero">
+  <div class="db-badge">Subscriber Content</div>
+  <div class="eyebrow">CapPlan Business</div>
+  <h1>Deep Background</h1>
+  <p>Five short videos covering the concepts behind capital budgeting — the theory that powers every model in CapPlan Business.</p>
+</div>
+
+<!-- EPISODE CARDS -->
+<div class="episodes">
+
+  <!-- Episode 1: Time Value of Money -->
+  <div class="ep-card ep-tvm">
+    <div class="ep-header">
+      <div class="ep-num">1</div>
+      <div class="ep-meta">
+        <div class="ep-category">Foundation</div>
+        <div class="ep-title">Time Value of Money</div>
+        <div class="ep-desc">Why a dollar today is worth more than a dollar tomorrow — and how discounting future cash flows is the foundation of every capital budgeting decision.</div>
+      </div>
+    </div>
+    <div class="ep-video">
+      <iframe src="https://www.youtube.com/embed/03js-BL3Sa4" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- Episode 2: Estimating Cash Flows -->
+  <div class="ep-card ep-ecf">
+    <div class="ep-header">
+      <div class="ep-num">2</div>
+      <div class="ep-meta">
+        <div class="ep-category">Inputs</div>
+        <div class="ep-title">Estimating Cash Flows</div>
+        <div class="ep-desc">How to identify and structure the three phases of an investment's cash flows — initial outlay, operating period, and terminal value — and why getting these right determines the quality of your analysis.</div>
+      </div>
+    </div>
+    <div class="ep-video">
+      <iframe src="https://www.youtube.com/embed/SgfMxlrVcc0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- Episode 3: Capital Budgeting -->
+  <div class="ep-card ep-cb">
+    <div class="ep-header">
+      <div class="ep-num">3</div>
+      <div class="ep-meta">
+        <div class="ep-category">Framework</div>
+        <div class="ep-title">Capital Budgeting</div>
+        <div class="ep-desc">The end-to-end framework — from defining the investment to computing NPV, IRR, and payback, and arriving at a clear accept-or-reject decision.</div>
+      </div>
+    </div>
+    <div class="ep-video">
+      <iframe src="https://www.youtube.com/embed/MOmm7zD2YDw" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- Episode 4: Risk Management -->
+  <div class="ep-card ep-rm">
+    <div class="ep-header">
+      <div class="ep-num">4</div>
+      <div class="ep-meta">
+        <div class="ep-category">Complication</div>
+        <div class="ep-title">Risk Management for Capital Budgeting</div>
+        <div class="ep-desc">How uncertainty enters the analysis — through the discount rate, cash flow assumptions, and sensitivity testing — and practical approaches for making decisions despite it.</div>
+      </div>
+    </div>
+    <div class="ep-video">
+      <iframe src="https://www.youtube.com/embed/dx-QGdujrxM" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- Episode 5: Lease Financing -->
+  <div class="ep-card ep-lf">
+    <div class="ep-header">
+      <div class="ep-num">5</div>
+      <div class="ep-meta">
+        <div class="ep-category">Application</div>
+        <div class="ep-title">Lease Financing</div>
+        <div class="ep-desc">How lease financing fits into the capital budgeting framework — comparing the present value of buying versus leasing, and finding the implied financing cost embedded in any lease offer.</div>
+      </div>
+    </div>
+    <div class="ep-video">
+      <iframe src="https://www.youtube.com/embed/B0SYCatknyA" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+
+</div><!-- /episodes -->
+
+<!-- SUBSCRIBER NOTE -->
+<div class="sub-note">
+  <p>These videos are for active CapPlan Business subscribers. If you don't have a subscription yet, <a href="/">start a free 14-day trial</a>.</p>
+</div>
+
+</body>
+</html>
