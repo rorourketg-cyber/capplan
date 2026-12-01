@@ -512,7 +512,7 @@ function renderQuestion(node){
     +'<div class="q-text">'+esc(node.q)+'</div>'
     +'</div><div class="q-choices">';
   node.choices.forEach(function(c,i){
-    html+='<button class="choice-btn" onclick="choose(\''+node.id||CURRENT+'\','+i+',\''+c.next+'\')">'
+    html+='<button class="choice-btn" onclick="choose(\''+(node.id||CURRENT)+'\','+i+',\''+c.next+'\')">'
       +'<span class="ch-icon">'+c.icon+'</span>'
       +'<span><span class="ch-title">'+esc(c.title)+'</span><span class="ch-desc">'+esc(c.desc)+'</span></span>'
       +'</button>';
