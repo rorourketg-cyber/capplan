@@ -299,8 +299,10 @@ button{cursor:pointer;font-family:inherit}
   </div>
 </div>
 
+<script src="https://www.google.com/recaptcha/api.js?render=6Ldt6D0uAAAAACyeD7F3l_owsTb8xU_pEjrObOSA"></script>
 <script src="capplan-auth.js"></script>
 <script>
+var RECAPTCHA_SITE_KEY = '6Ldt6D0uAAAAACyeD7F3l_owsTb8xU_pEjrObOSA';
 // ── Category accordion ────────────────────────────────────────────────────
 function toggleCat(btn) {
   var expanded = btn.getAttribute('aria-expanded') === 'true';
@@ -384,6 +386,20 @@ document.getElementById('signupForm').addEventListener('submit', async function(
   document.getElementById('modalError').classList.remove('show');
 
   try {
+    // reCAPTCHA v3 — get token silently, verify server-side
+    var recaptchaToken = '';
+    if (typeof grecaptcha !== 'undefined') {
+      recaptchaToken = await grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'signup' });
+      var checkResp = await fetch('/api/verify-recaptcha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: recaptchaToken })
+      });
+      if (!checkResp.ok) throw new Error('Bot check failed. Please try again.');
+      var checkData = await checkResp.json();
+      if (!checkData.success) throw new Error('Bot check failed. Please try again.');
+    }
+
     if (typeof CapPlanAuth !== 'undefined') {
       await CapPlanAuth.signUp(email, password);
       if (_pendingBilling) {
