@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CapPlan Business — Choose Your Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --blue:#1B3F6E; --blue-mid:#2A5298; --blue-warm:#1E4880; --blue-soft:rgba(27,63,110,0.09);
+  --green:#2E7D52; --green-soft:rgba(46,125,82,0.09);
+  --gold:#C9A84C;
+  --surface:#F7F8FA; --panel:#ffffff; --border:#E2E6EC;
+  --t1:#0F1D2E; --t2:#4A5568; --t3:#8A96A6;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--surface);color:var(--t1);line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+
+/* HEADER */
+.site-header{position:sticky;top:0;z-index:100;background:var(--blue);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;box-shadow:0 2px 8px rgba(0,0,0,0.18)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-mark{width:32px;height:32px;background:rgba(255,255,255,0.15);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:#fff}
+.logo-text{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:#fff}
+.logo-sub{font-size:11px;color:rgba(255,255,255,0.65);font-weight:400;letter-spacing:0.5px;margin-top:1px}
+.hdr-back{font-size:13px;color:rgba(255,255,255,0.75);display:flex;align-items:center;gap:5px;transition:color 0.15s}
+.hdr-back:hover{color:#fff}
+
+/* PAGE HERO */
+.page-hero{background:var(--panel);border-bottom:1px solid var(--border);padding:44px 24px 36px;text-align:center}
+.page-hero .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--t3);margin-bottom:14px}
+.page-hero h1{font-family:'Playfair Display',serif;font-size:32px;font-weight:700;color:var(--t1);margin-bottom:10px;text-wrap:balance}
+.page-hero p{font-size:15px;color:var(--t2);max-width:540px;margin:0 auto;line-height:1.65}
+
+/* EDITIONS GRID */
+.editions{max-width:1000px;margin:0 auto;padding:40px 24px 64px;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+@media(max-width:720px){.editions{grid-template-columns:1fr;padding:28px 16px 48px}}
+
+/* EDITION CARD */
+.ed-card{background:var(--panel);border:1.5px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(27,63,110,0.08)}
+.ed-card-header{background:var(--blue);color:#fff;padding:28px 28px 22px}
+.ed-badge{display:inline-block;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px}
+.ed-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;margin-bottom:8px;line-height:1.2}
+.ed-subtitle{font-size:13px;color:rgba(255,255,255,0.75);line-height:1.55}
+.ed-tax-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.ed-tax-pill{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;color:rgba(255,255,255,0.9)}
+
+/* CATEGORIES */
+.ed-categories{padding:16px 0 0}
+
+.cat-item{border-bottom:1px solid var(--border)}
+.cat-item:last-child{border-bottom:none}
+
+.cat-trigger{display:flex;align-items:center;gap:14px;width:100%;padding:16px 24px;background:none;border:none;text-align:left;cursor:pointer;transition:background 0.15s}
+.cat-trigger:hover{background:var(--blue-soft)}
+.cat-icon{font-size:20px;flex-shrink:0;width:28px;text-align:center}
+.cat-text{flex:1;min-width:0}
+.cat-title{font-size:14px;font-weight:700;color:var(--t1);display:block;margin-bottom:2px}
+.cat-benefit{font-size:12px;color:var(--t2);display:block;line-height:1.45}
+.cat-chevron{flex-shrink:0;color:var(--t3);transition:transform 0.2s;font-size:12px}
+.cat-trigger[aria-expanded="true"] .cat-chevron{transform:rotate(180deg)}
+
+.cat-models{display:none;padding:4px 24px 16px 66px}
+.cat-models.open{display:block}
+.model-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+.model-row:first-child{border-top:none}
+.model-dot{width:6px;height:6px;border-radius:50%;background:var(--blue-mid);flex-shrink:0;margin-top:6px}
+.model-info{}
+.model-name{font-size:13px;font-weight:600;color:var(--t1);display:block}
+.model-tagline{font-size:12px;color:var(--t3);display:block;margin-top:1px;line-height:1.4}
+
+/* SIGN-UP SECTION */
+.ed-signup{padding:20px 24px 24px;background:var(--surface);border-top:1px solid var(--border)}
+.subscribe-banner{background:var(--blue);color:#fff;text-align:center;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 16px;border-radius:8px;margin:4px 0 10px}
+.signup-options{display:flex;flex-direction:column;gap:10px}
+.btn-trial{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:8px;font-size:15px;font-weight:700;border:none;background:var(--blue);color:#fff;box-shadow:0 3px 12px rgba(27,63,110,0.22);transition:filter 0.15s,transform 0.1s;width:100%}
+.btn-trial:hover{filter:brightness(1.10);transform:translateY(-1px)}
+.trial-note{font-size:11px;color:var(--t3);text-align:center;margin-top:2px}
+.billing-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-plan{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:11px 12px;border-radius:8px;font-size:13px;font-weight:600;border:1.5px solid var(--border);background:var(--panel);color:var(--t2);transition:border-color 0.15s,color 0.15s,background 0.15s;text-align:center;cursor:pointer}
+.btn-plan:hover{border-color:var(--blue-mid);color:var(--blue-mid);background:var(--blue-soft)}
+.btn-plan .plan-heading{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--t3);display:block;margin-bottom:4px}
+.btn-plan .plan-price{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--t1);display:block;line-height:1.1;margin-bottom:3px}
+.btn-plan .plan-label{font-size:11px;color:var(--t3)}
+.plan-save{display:inline-block;background:#EBF4FF;color:#1E4880;border:1px solid #BFDBFE;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-top:4px}
+
+/* ── SIGN-UP MODAL ───────────────────────────────────────────────────────── */
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,18,30,0.55);backdrop-filter:blur(3px);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity 0.2s}
+.modal-backdrop.open{opacity:1;pointer-events:all}
+.modal{background:#fff;border-radius:16px;padding:32px 28px 28px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,0.25);transform:translateY(12px);transition:transform 0.2s;position:relative}
+.modal-backdrop.open .modal{transform:translateY(0)}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;color:var(--t3);line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer;transition:color 0.15s}
+.modal-close:hover{color:var(--t1)}
+.modal-context{display:inline-flex;align-items:center;gap:6px;background:var(--blue-soft);border:1px solid rgba(27,63,110,0.18);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;color:var(--blue);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:16px}
+.modal-context-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);flex-shrink:0}
+.modal h2{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--t1);margin-bottom:6px;line-height:1.25}
+.modal-sub{font-size:13px;color:var(--t2);margin-bottom:22px;line-height:1.5}
+.form-field{margin-bottom:14px}
+.form-field label{display:block;font-size:12px;font-weight:600;color:var(--t2);margin-bottom:5px;letter-spacing:0.2px}
+.form-field input{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;color:var(--t1);background:#fff;transition:border-color 0.15s,box-shadow 0.15s;outline:none}
+.form-field input:focus{border-color:var(--blue-mid);box-shadow:0 0 0 3px rgba(27,63,110,0.1)}
+.form-field input.error{border-color:#DC2626}
+.field-error{font-size:11px;color:#DC2626;margin-top:4px;display:none}
+.field-error.show{display:block}
+.btn-submit{width:100%;padding:13px;border-radius:8px;font-size:15px;font-weight:700;border:none;background:var(--blue);color:#fff;cursor:pointer;margin-top:6px;box-shadow:0 3px 12px rgba(27,63,110,0.22);transition:filter 0.15s,transform 0.1s;position:relative}
+.btn-submit:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+.btn-submit:disabled{opacity:0.65;cursor:not-allowed;transform:none}
+.btn-submit .spinner{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,0.4);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;position:absolute;right:16px;top:50%;transform:translateY(-50%)}
+.btn-submit.loading .spinner{display:block}
+@keyframes spin{to{transform:translateY(-50%) rotate(360deg)}}
+.modal-legal{font-size:11px;color:var(--t3);text-align:center;margin-top:12px;line-height:1.5}
+.modal-legal a{color:var(--t3);text-decoration:underline}
+.modal-error{background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 13px;font-size:13px;color:#991B1B;margin-bottom:14px;display:none}
+.modal-error.show{display:block}
+.modal-signin-link{font-size:13px;color:var(--t2);text-align:center;margin-top:14px}
+.modal-signin-link a{color:var(--blue-mid);font-weight:600}
+.modal-signin-link a:hover{text-decoration:underline}
+
+.free-model-note{font-size:12px;color:var(--t3);text-align:center;margin-top:6px}
+.free-model-note a{color:var(--blue-mid);font-weight:600}
+.free-model-note a:hover{text-decoration:underline}
+
+/* FOOTER */
+.site-footer{background:#0F1D2E;padding:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.footer-brand{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:#fff}
+.footer-links{display:flex;gap:20px}
+.footer-links a{font-size:13px;color:rgba(255,255,255,0.5)}
+.footer-links a:hover{color:rgba(255,255,255,0.85)}
+.footer-copy{font-size:12px;color:rgba(255,255,255,0.35)}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="/">
+    <div class="logo-mark">C</div>
+    <div>
+      <div class="logo-text">CapPlan</div>
+      <div class="logo-sub">Business</div>
+    </div>
+  </a>
+  <a class="hdr-back" href="/">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M8.5 2L4 7l4.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Back to home
+  </a>
+</header>
+
+<div class="page-hero">
+  <div class="eyebrow">CapPlan Business</div>
+  <h1>Choose your edition</h1>
+  <p>Both editions include all 13 capital investment models. The difference is the tax depreciation framework — choose the one that matches your jurisdiction.</p>
+</div>
+
+<div class="editions">
+
+  <!-- ── US EDITION ── -->
+  <div class="ed-card">
+    <div class="ed-card-header">
+      <div class="ed-badge">US Edition</div>
+      <div class="ed-title">United States</div>
+      <div class="ed-subtitle">Full MACRS depreciation with bonus depreciation (IRC §168(k)) and Section 179 expensing integrated across all 13 models.</div>
+      <div class="ed-tax-pills">
+        <span class="ed-tax-pill">MACRS</span>
+        <span class="ed-tax-pill">Bonus depreciation</span>
+        <span class="ed-tax-pill">Section 179</span>
+        <span class="ed-tax-pill">Analysis in USD</span>
+      </div>
+    </div>
+
+    <div class="ed-categories">
+
+      <!-- Category 1 -->
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">🛒</span>
+          <span class="cat-text">
+            <span class="cat-title">Buying or acquiring an asset</span>
+            <span class="cat-benefit">Know whether a capital investment meets your required return — before you commit.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Asset Purchase Analysis</span><span class="model-tagline">Does this capital investment meet our required return?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Which Option?</span><span class="model-tagline">Which asset option delivers the best return on investment?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Maximum Purchase Price</span><span class="model-tagline">What is the maximum we should pay for this asset?</span></div></div>
+        </div>
+      </div>
+
+      <!-- Category 2 -->
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">🔄</span>
+          <span class="cat-text">
+            <span class="cat-title">Replacing an asset you own</span>
+            <span class="cat-benefit">Decide whether to replace now, compare your options, or find the financially optimal replacement timing.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Replace This Asset?</span><span class="model-tagline">Does replacing this asset now make financial sense?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Which Replacement?</span><span class="model-tagline">Which replacement option gives us the best financial outcome?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Optimal Replacement Year</span><span class="model-tagline">What is the optimal year to replace this asset?</span></div></div>
+        </div>
+      </div>
+
+      <!-- Category 3 -->
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">📋</span>
+          <span class="cat-text">
+            <span class="cat-title">Leasing — as lessee or lessor</span>
+            <span class="cat-benefit">Compare lease vs buy, understand what a lease is really costing you, or evaluate a sale and leaseback.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Lease vs Purchase</span><span class="model-tagline">Should we lease or purchase this asset?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Sale and Leaseback</span><span class="model-tagline">Does selling and leasing back this asset make financial sense?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Implied Cost of Leasing</span><span class="model-tagline">What is this lease actually costing us as a financing rate?</span></div></div>
+        </div>
+      </div>
+
+      <!-- Category 4 -->
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">💰</span>
+          <span class="cat-text">
+            <span class="cat-title">Pricing your equipment or services</span>
+            <span class="cat-benefit">Set a minimum rate, tender price, or lease payment that fully recovers your costs at your required return.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Lease Payment</span><span class="model-tagline">What is the minimum lease payment that covers our costs?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Hourly Rate</span><span class="model-tagline">What is the minimum rate we need to charge per hour?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Tender Price</span><span class="model-tagline">What is the minimum we should quote on this contract?</span></div></div>
+        </div>
+      </div>
+
+      <!-- Category 5 -->
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">🏷️</span>
+          <span class="cat-text">
+            <span class="cat-title">Valuing an asset you own</span>
+            <span class="cat-benefit">Know your walk-away price when selling, or the maximum you should pay when buying.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Selling Price</span><span class="model-tagline">What is the minimum we should accept if we sell this asset?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Maximum Purchase Price</span><span class="model-tagline">What is the maximum we should pay for this asset?</span></div></div>
+        </div>
+      </div>
+
+    </div><!-- /ed-categories -->
+
+    <div class="ed-signup">
+      <div class="signup-options">
+        <button class="btn-trial" onclick="startTrial('business_us')">Start free trial — US Edition &rarr;</button>
+        <div class="trial-note">14 days free &middot; All 13 models &middot; No credit card required</div>
+        <div class="subscribe-banner">Subscribe now</div>
+        <div class="billing-row">
+          <button class="btn-plan" onclick="subscribe('business_us','monthly')">
+            <span class="plan-heading">Monthly</span>
+            <span class="plan-price">$37</span>
+            <span class="plan-label">per month, billed monthly</span>
+          </button>
+          <button class="btn-plan" onclick="subscribe('business_us','annual')">
+            <span class="plan-heading">Annual</span>
+            <span class="plan-price">$30</span>
+            <span class="plan-label">per month, billed $360/year</span>
+            <span class="plan-save">Save $84/yr</span>
+          </button>
+        </div>
+        <div class="free-model-note">Just want to try one model? <a href="business/us/index.html">Asset Purchase Analysis</a> is always free.</div>
+      </div>
+    </div>
+  </div><!-- /US card -->
+
+
+  <!-- ── INTERNATIONAL EDITION ── -->
+  <div class="ed-card">
+    <div class="ed-card-header">
+      <div class="ed-badge">International Edition</div>
+      <div class="ed-title">Outside the US</div>
+      <div class="ed-subtitle">Straight-line and reducing balance depreciation. Adaptable to any currency and jurisdiction — no MACRS assumptions built in.</div>
+      <div class="ed-tax-pills">
+        <span class="ed-tax-pill">Straight-line depreciation</span>
+        <span class="ed-tax-pill">Reducing balance</span>
+        <span class="ed-tax-pill">Any currency</span>
+      </div>
+    </div>
+
+    <div class="ed-categories">
+
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">🛒</span>
+          <span class="cat-text">
+            <span class="cat-title">Buying or acquiring an asset</span>
+            <span class="cat-benefit">Know whether a capital investment meets your required return — before you commit.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Asset Purchase Analysis</span><span class="model-tagline">Does this capital investment meet our required return?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Which Option?</span><span class="model-tagline">Which asset option delivers the best return on investment?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Maximum Purchase Price</span><span class="model-tagline">What is the maximum we should pay for this asset?</span></div></div>
+        </div>
+      </div>
+
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">🔄</span>
+          <span class="cat-text">
+            <span class="cat-title">Replacing an asset you own</span>
+            <span class="cat-benefit">Decide whether to replace now, compare your options, or find the financially optimal replacement timing.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Replace This Asset?</span><span class="model-tagline">Does replacing this asset now make financial sense?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Which Replacement?</span><span class="model-tagline">Which replacement option gives us the best financial outcome?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Optimal Replacement Year</span><span class="model-tagline">What is the optimal year to replace this asset?</span></div></div>
+        </div>
+      </div>
+
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">📋</span>
+          <span class="cat-text">
+            <span class="cat-title">Leasing — as lessee or lessor</span>
+            <span class="cat-benefit">Compare lease vs buy, understand what a lease is really costing you, or evaluate a sale and leaseback.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Lease vs Purchase</span><span class="model-tagline">Should we lease or purchase this asset?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Sale and Leaseback</span><span class="model-tagline">Does selling and leasing back this asset make financial sense?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Implied Cost of Leasing</span><span class="model-tagline">What is this lease actually costing us as a financing rate?</span></div></div>
+        </div>
+      </div>
+
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">💰</span>
+          <span class="cat-text">
+            <span class="cat-title">Pricing your equipment or services</span>
+            <span class="cat-benefit">Set a minimum rate, tender price, or lease payment that fully recovers your costs at your required return.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Lease Payment</span><span class="model-tagline">What is the minimum lease payment that covers our costs?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Hourly Rate</span><span class="model-tagline">What is the minimum rate we need to charge per hour?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Tender Price</span><span class="model-tagline">What is the minimum we should quote on this contract?</span></div></div>
+        </div>
+      </div>
+
+      <div class="cat-item">
+        <button class="cat-trigger" onclick="toggleCat(this)" aria-expanded="false">
+          <span class="cat-icon">🏷️</span>
+          <span class="cat-text">
+            <span class="cat-title">Valuing an asset you own</span>
+            <span class="cat-benefit">Know your walk-away price when selling, or the maximum you should pay when buying.</span>
+          </span>
+          <span class="cat-chevron">▼</span>
+        </button>
+        <div class="cat-models">
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Minimum Selling Price</span><span class="model-tagline">What is the minimum we should accept if we sell this asset?</span></div></div>
+          <div class="model-row"><div class="model-dot"></div><div class="model-info"><span class="model-name">Maximum Purchase Price</span><span class="model-tagline">What is the maximum we should pay for this asset?</span></div></div>
+        </div>
+      </div>
+
+    </div><!-- /ed-categories -->
+
+    <div class="ed-signup">
+      <div class="signup-options">
+        <button class="btn-trial" onclick="startTrial('business_intl')">Start free trial — International Edition &rarr;</button>
+        <div class="trial-note">14 days free &middot; All 13 models &middot; No credit card required</div>
+        <div class="subscribe-banner">Subscribe now</div>
+        <div class="billing-row">
+          <button class="btn-plan" onclick="subscribe('business_intl','monthly')">
+            <span class="plan-heading">Monthly</span>
+            <span class="plan-price">$37</span>
+            <span class="plan-label">per month, billed monthly</span>
+          </button>
+          <button class="btn-plan" onclick="subscribe('business_intl','annual')">
+            <span class="plan-heading">Annual</span>
+            <span class="plan-price">$30</span>
+            <span class="plan-label">per month, billed $360/year</span>
+            <span class="plan-save">Save $84/yr</span>
+          </button>
+        </div>
+        <div class="free-model-note">Just want to try one model? <a href="business/index.html">Asset Purchase Analysis</a> is always free.</div>
+      </div>
+    </div>
+  </div><!-- /International card -->
+
+</div><!-- /editions -->
+
+<footer class="site-footer">
+  <div class="footer-brand">CapPlan</div>
+  <div class="footer-links">
+    <a href="/">Home</a>
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Support</a>
+  </div>
+  <div class="footer-copy">&copy; 2026 CapPlan. All rights reserved.</div>
+</footer>
+
+<!-- SIGN-UP MODAL -->
+<div class="modal-backdrop" id="signupModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">&times;</button>
+    <div class="modal-context">
+      <span class="modal-context-dot"></span>
+      <span id="modalContext">CapPlan Business</span>
+    </div>
+    <h2 id="modalTitle">Create your account</h2>
+    <p class="modal-sub" id="modalSub">14 days free &middot; All 13 models &middot; No credit card required</p>
+    <form id="signupForm" novalidate>
+      <div class="modal-error" id="modalError"></div>
+      <div class="form-field">
+        <label for="signupEmail">Email address</label>
+        <input type="email" id="signupEmail" name="email" autocomplete="email" placeholder="you@example.com" required>
+        <div class="field-error" id="emailError">Please enter a valid email address.</div>
+      </div>
+      <div class="form-field">
+        <label for="signupPassword">Password <span style="font-weight:400;color:var(--t3)">(min. 8 characters)</span></label>
+        <input type="password" id="signupPassword" name="password" autocomplete="new-password" placeholder="Create a password" required minlength="8">
+        <div class="field-error" id="passwordError">Password must be at least 8 characters.</div>
+      </div>
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <span id="submitLabel">Start free trial</span>
+        <span class="spinner"></span>
+      </button>
+    </form>
+    <p class="modal-legal">By creating an account you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+    <p class="modal-signin-link">Already have an account? <a href="#" onclick="triggerSignIn(event)">Sign in</a></p>
+  </div>
+</div>
+
+<script src="capplan-auth.js"></script>
+<script>
+// ── Category accordion ────────────────────────────────────────────────────
+function toggleCat(btn) {
+  var expanded = btn.getAttribute('aria-expanded') === 'true';
+  btn.setAttribute('aria-expanded', !expanded);
+  btn.nextElementSibling.classList.toggle('open', !expanded);
+}
+
+// ── Modal state ───────────────────────────────────────────────────────────
+var _pendingSuiteId = null;
+var _pendingBilling = null; // null = trial, 'monthly', 'annual'
+
+var SUITE_LABELS = {
+  business_us:   'Business · US Edition',
+  business_intl: 'Business · International Edition'
+};
+
+var SUITE_REDIRECTS = {
+  business_us:   'business/us/index.html',
+  business_intl: 'business/index.html'
+};
+
+function openModal(suiteId, billing) {
+  _pendingSuiteId = suiteId;
+  _pendingBilling = billing;
+
+  var isTrial = !billing;
+  document.getElementById('modalContext').textContent = SUITE_LABELS[suiteId] || 'CapPlan Business';
+  document.getElementById('modalTitle').textContent = isTrial ? 'Start your free trial' : 'Create your account';
+  document.getElementById('modalSub').textContent = isTrial
+    ? '14 days free · All 13 models · No credit card required'
+    : (billing === 'annual' ? 'Annual plan · $30/month, billed $360/year' : 'Monthly plan · $37/month');
+  document.getElementById('submitLabel').textContent = isTrial ? 'Start free trial →' : 'Continue to payment →';
+
+  // Reset form state
+  document.getElementById('signupForm').reset();
+  document.getElementById('modalError').classList.remove('show');
+  ['signupEmail','signupPassword'].forEach(function(id){
+    document.getElementById(id).classList.remove('error');
+  });
+  ['emailError','passwordError'].forEach(function(id){
+    document.getElementById(id).classList.remove('show');
+  });
+
+  var backdrop = document.getElementById('signupModal');
+  backdrop.classList.add('open');
+  setTimeout(function(){ document.getElementById('signupEmail').focus(); }, 50);
+}
+
+function closeModal() {
+  document.getElementById('signupModal').classList.remove('open');
+}
+
+// Close on backdrop click
+document.getElementById('signupModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Close on Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeModal();
+});
+
+// ── Form validation & submit ──────────────────────────────────────────────
+document.getElementById('signupForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  var email = document.getElementById('signupEmail').value.trim();
+  var password = document.getElementById('signupPassword').value;
+  var valid = true;
+
+  // Email
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRe.test(email)) {
+    document.getElementById('signupEmail').classList.add('error');
+    document.getElementById('emailError').classList.add('show');
+    valid = false;
+  } else {
+    document.getElementById('signupEmail').classList.remove('error');
+    document.getElementById('emailError').classList.remove('show');
+  }
+
+  // Password
+  if (password.length < 8) {
+    document.getElementById('signupPassword').classList.add('error');
+    document.getElementById('passwordError').classList.add('show');
+    valid = false;
+  } else {
+    document.getElementById('signupPassword').classList.remove('error');
+    document.getElementById('passwordError').classList.remove('show');
+  }
+
+  if (!valid) return;
+
+  // Loading state
+  var btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  document.getElementById('modalError').classList.remove('show');
+
+  try {
+    if (typeof CapPlanAuth !== 'undefined') {
+      if (_pendingBilling) {
+        await CapPlanAuth.signUp(email, password);
+        await CapPlanAuth.startCheckout(_pendingSuiteId, _pendingBilling);
+      } else {
+        await CapPlanAuth.signUp(email, password);
+        await CapPlanAuth.startTrial(_pendingSuiteId);
+      }
+    }
+    window.location.href = SUITE_REDIRECTS[_pendingSuiteId] || 'business/index.html';
+  } catch (err) {
+    var msg = (err && err.message) ? err.message : 'Something went wrong. Please try again.';
+    // Surface friendly messages for common Auth0 errors
+    if (/already exists|already in use/i.test(msg)) {
+      msg = 'An account with this email already exists. <a href="#" onclick="triggerSignIn(event)">Sign in instead.</a>';
+    }
+    var errorEl = document.getElementById('modalError');
+    errorEl.innerHTML = msg;
+    errorEl.classList.add('show');
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+});
+
+// ── Entry points from buttons ─────────────────────────────────────────────
+function startTrial(suiteId) {
+  openModal(suiteId, null);
+}
+
+function subscribe(suiteId, billing) {
+  openModal(suiteId, billing);
+}
+
+function triggerSignIn(e) {
+  e.preventDefault();
+  closeModal();
+  if (typeof CapPlanAuth !== 'undefined') {
+    CapPlanAuth.login();
+  }
+}
+</script>
+</body>
+</html>
