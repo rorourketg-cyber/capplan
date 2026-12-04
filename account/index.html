@@ -278,7 +278,6 @@ button{cursor:pointer;font-family:inherit}
   </div>
 </footer>
 
-<script src="../capplan-auth.js"></script>
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
 // SUBSCRIBER STATE DEFINITIONS
@@ -633,7 +632,7 @@ function signOut() {
 // ── Boot ─────────────────────────────────────────────────────────────────────
 async function init() {
   try {
-    if (typeof CapPlanAuth !== 'undefined') {
+    if (typeof CapPlanAuth !== 'undefined' && CapPlanAuth.getSubscriberState) {
       var sub = await CapPlanAuth.getSubscriberState();
       renderDashboard(sub);
     } else {
@@ -657,7 +656,11 @@ async function init() {
   }
 }
 
-init();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
 </script>
 </body>
 </html>
