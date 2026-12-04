@@ -10,7 +10,7 @@ const CapPlanAuth = (() => {
   const AUTH0_CLIENT_ID = 'DgM11QuXfGqRVBLMeBdiw6iRVvZrDBAv';
   const REDIRECT_URI   = window.location.origin + '/account/';
 
-  // Supabase — fill in when connecting
+  // Supabase
   const SUPABASE_URL   = 'https://yutfkcrwxlrlmqmabccv.supabase.co';
   const SUPABASE_ANON  = 'sb_publishable_JS7glls1IXZr2f_x2JCTtg_8PAWbF9T';
 
@@ -131,40 +131,50 @@ const CapPlanAuth = (() => {
     } catch(e) { return null; }
   }
 
-  // ── Subscriber state ───────────────────────────────────────────────────────
+  // ── Post-login routing ─────────────────────────────────────────────────────
 
   /**
-   * Fetch the subscriber's current state from Supabase.
-   * Returns a normalised state object the dashboard and banner consume.
+   * Called on the /account/ callback page after Auth0 redirects back.
+   * Fetches subscription rows and routes to the right account page.
    *
-   * Shape:
-   * {
-   *   state:          'trial_active' | 'trial_expiring' | 'trial_expired' |
-   *                   'paid_monthly' | 'paid_annual' |
-   *                   'paid_cancelled' | 'paid_lapsed',
-   *   email:          string,
-   *   suites:         string[],   // ['business_us', 'personal', …]
-   *   billing:        'monthly' | 'annual' | null,
-   *   trialStartedAt: ISO string | null,
-   *   trialEndsAt:    ISO string | null,
-   *   renewsAt:       ISO string | null,
-   * }
+   *   0 suites  → stay on /account/ (show sign-up prompt)
+   *   1 suite   → /business/account/ or /personal/account/
+   *   2 suites  → /account/ (hub cover page)
    */
-  async function getSubscriberState() {
+  async function routeAfterLogin() {
     const idToken = getIdToken();
-    if (!idToken) {
-      // Not logged in — redirect to login
-      login();
-      return new Promise(() => {});
-    }
+    if (!idToken) return login();
 
     const claims = decodeJWT(idToken);
     const userId = claims?.sub;
-    const email  = claims?.email || '';
 
-    // Fetch user row from Supabase
+    const rows = await _fetchSubscriptions(userId);
+    const suites = rows.map(r => r.suite);
+
+    if (suites.length >= 2) {
+      // Hub — already here, nothing to do
+      return;
+    }
+    if (suites.includes('business')) {
+      window.location.replace('/business/account/');
+      return new Promise(() => {});
+    }
+    if (suites.includes('personal')) {
+      window.location.replace('/personal/account/');
+      return new Promise(() => {});
+    }
+    // No suites yet — stay on /account/, page should show sign-up options
+  }
+
+  // ── Subscriber state ───────────────────────────────────────────────────────
+
+  /**
+   * Fetch raw subscription rows for a user from Supabase.
+   * @private
+   */
+  async function _fetchSubscriptions(userId) {
     const resp = await fetch(
-      `${SUPABASE_URL}/rest/v1/users?auth0_id=eq.${encodeURIComponent(userId)}&limit=1`,
+      `${SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(userId)}`,
       {
         headers: {
           'apikey':        SUPABASE_ANON,
@@ -173,46 +183,101 @@ const CapPlanAuth = (() => {
         },
       }
     );
+    if (!resp.ok) throw new Error('Could not fetch subscriptions');
+    return resp.json();
+  }
 
-    if (!resp.ok) throw new Error('Could not fetch subscription state');
-    const rows = await resp.json();
-    const row  = rows[0] || null;
-
-    if (!row) {
-      // No user record — treat as expired trial
-      return { state: 'trial_expired', email, suites: [], billing: null,
-               trialStartedAt: null, trialEndsAt: null, renewsAt: null };
+  /**
+   * Fetch the subscriber's state for a specific suite.
+   * Returns a normalised state object the account pages consume.
+   *
+   * Shape:
+   * {
+   *   state:          'trial_active' | 'trial_expiring' | 'trial_expired' |
+   *                   'paid_monthly' | 'paid_annual' |
+   *                   'paid_cancelled' | 'paid_lapsed',
+   *   email:          string,
+   *   suite:          'business' | 'personal',
+   *   billing:        'monthly' | 'annual' | null,
+   *   trialStartedAt: ISO string | null,
+   *   trialEndsAt:    ISO string | null,
+   *   renewsAt:       ISO string | null,
+   * }
+   */
+  async function getSubscriberState(suite) {
+    const idToken = getIdToken();
+    if (!idToken) {
+      login();
+      return new Promise(() => {});
     }
 
-    // Derive state from Supabase row
-    const now = new Date();
-    let state;
+    const claims = decodeJWT(idToken);
+    const userId = claims?.sub;
+    const email  = claims?.email || '';
 
-    if (row.status === 'trialing') {
-      const endsAt = new Date(row.trial_ends_at);
-      const daysLeft = Math.ceil((endsAt - now) / 86400000);
-      if (daysLeft <= 0)       state = 'trial_expired';
-      else if (daysLeft <= 2)  state = 'trial_expiring';
-      else                     state = 'trial_active';
-    } else if (row.status === 'active') {
-      state = row.billing_interval === 'month' ? 'paid_monthly' : 'paid_annual';
-    } else if (row.status === 'cancelled') {
-      state = new Date(row.current_period_end) > now ? 'paid_cancelled' : 'paid_lapsed';
-    } else if (row.status === 'past_due' || row.status === 'unpaid') {
-      state = 'paid_lapsed';
-    } else {
-      state = 'trial_expired';
+    const rows = await _fetchSubscriptions(userId);
+    const row  = suite ? rows.find(r => r.suite === suite) : rows[0];
+
+    if (!row) {
+      return { state: 'trial_expired', email, suite: suite || null,
+               billing: null, trialStartedAt: null, trialEndsAt: null, renewsAt: null };
+    }
+
+    // Map Supabase state column directly — the webhook keeps it current
+    // Also recompute trial_expiring dynamically (within 2 days of end)
+    let state = row.state;
+    if (state === 'trial_active' && row.trial_ends_at) {
+      const daysLeft = Math.ceil((new Date(row.trial_ends_at) - new Date()) / 86400000);
+      if (daysLeft <= 0)      state = 'trial_expired';
+      else if (daysLeft <= 2) state = 'trial_expiring';
     }
 
     return {
       state,
       email,
-      suites:         row.suites         || [],
-      billing:        row.billing_interval || null,
+      suite:          row.suite,
+      billing:        row.stripe_price_id
+                        ? (row.stripe_price_id.includes('monthly') ? 'monthly' : 'annual')
+                        : null,
       trialStartedAt: row.trial_started_at || null,
       trialEndsAt:    row.trial_ends_at    || null,
       renewsAt:       row.current_period_end || null,
     };
+  }
+
+  /**
+   * Fetch states for all of a user's suites at once (used by the hub page).
+   * Returns an object keyed by suite: { business: {...}, personal: {...} }
+   */
+  async function getAllSubscriberStates() {
+    const idToken = getIdToken();
+    if (!idToken) { login(); return new Promise(() => {}); }
+
+    const claims = decodeJWT(idToken);
+    const email  = claims?.email || '';
+    const rows   = await _fetchSubscriptions(claims?.sub);
+
+    const result = {};
+    for (const row of rows) {
+      let state = row.state;
+      if (state === 'trial_active' && row.trial_ends_at) {
+        const daysLeft = Math.ceil((new Date(row.trial_ends_at) - new Date()) / 86400000);
+        if (daysLeft <= 0)      state = 'trial_expired';
+        else if (daysLeft <= 2) state = 'trial_expiring';
+      }
+      result[row.suite] = {
+        state,
+        email,
+        suite:          row.suite,
+        billing:        row.stripe_price_id
+                          ? (row.stripe_price_id.includes('monthly') ? 'monthly' : 'annual')
+                          : null,
+        trialStartedAt: row.trial_started_at   || null,
+        trialEndsAt:    row.trial_ends_at       || null,
+        renewsAt:       row.current_period_end  || null,
+      };
+    }
+    return result;
   }
 
   // ── Trial & checkout ───────────────────────────────────────────────────────
@@ -231,8 +296,8 @@ const CapPlanAuth = (() => {
     const now    = new Date();
     const ends   = new Date(now.getTime() + 14 * 86400000);
 
-    // Upsert the trial state into the users table
-    await fetch(`${SUPABASE_URL}/rest/v1/users`, {
+    // Upsert the trial row into the subscriptions table
+    await fetch(`${SUPABASE_URL}/rest/v1/subscriptions`, {
       method: 'POST',
       headers: {
         'apikey':        SUPABASE_ANON,
@@ -241,10 +306,9 @@ const CapPlanAuth = (() => {
         'Prefer':        'resolution=merge-duplicates,return=minimal',
       },
       body: JSON.stringify({
-        auth0_id:         userId,
-        suites:           [suiteId],
-        status:           'trialing',
-        billing_interval: null,
+        user_id:          userId,
+        suite:            suiteId,          // 'business' | 'personal'
+        state:            'trial_active',
         trial_started_at: now.toISOString(),
         trial_ends_at:    ends.toISOString(),
       }),
@@ -309,9 +373,14 @@ const CapPlanAuth = (() => {
    */
   async function getActiveSuites() {
     try {
-      const sub = await getSubscriberState();
+      const idToken = getIdToken();
+      if (!idToken) return [];
+      const claims = decodeJWT(idToken);
+      const rows = await _fetchSubscriptions(claims?.sub);
       const openStates = ['trial_active','trial_expiring','paid_monthly','paid_annual','paid_cancelled'];
-      return openStates.includes(sub.state) ? sub.suites : [];
+      return rows
+        .filter(r => openStates.includes(r.state))
+        .map(r => r.suite);
     } catch(e) {
       return [];
     }
@@ -323,9 +392,11 @@ const CapPlanAuth = (() => {
     login,
     logout,
     handleCallback,
+    routeAfterLogin,
     getAccessToken,
     getIdToken,
     getSubscriberState,
+    getAllSubscriberStates,
     getActiveSuites,
     startTrial,
     startCheckout,
