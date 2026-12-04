@@ -2,166 +2,110 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Account — CapPlan</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Your Subscriptions — CapPlan</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* ── TOKENS ──────────────────────────────────────────────────────────── */
 :root {
-  --navy:#0F1D2E; --blue:#1B3F6E; --blue-mid:#2A5298; --blue-soft:rgba(27,63,110,0.09);
-  --green:#2E7D52; --green-mid:#3D8B5A; --green-soft:rgba(46,125,82,0.09);
-  --gold:#C9A84C; --gold-soft:rgba(201,168,76,0.12);
-  --amber:#B45309; --amber-soft:rgba(180,83,9,0.10); --amber-border:#FCD34D;
-  --red:#991B1B; --red-soft:#FEF2F2; --red-border:#FECACA;
-  --surface:#F5F7FA; --panel:#ffffff; --border:#E2E6EC;
+  --navy:#1B3F6E; --navy-dark:#0F2847; --navy-mid:#2A5298; --navy-soft:rgba(27,63,110,0.08);
+  --teal:#2E7D52; --teal-dark:#1a5c37; --teal-mid:#3D8B5A; --teal-soft:rgba(46,125,82,0.08);
+  --brand-gradient:linear-gradient(135deg,#0F2847 0%,#1a5c37 100%);
+  --gold:#C9A84C; --gold-soft:rgba(201,168,76,0.15);
+  --amber:#D97706; --red:#DC2626; --red-soft:rgba(220,38,38,0.08);
+  --surface:#F4F6F9; --panel:#ffffff; --border:#E2E6EC;
   --t1:#0F1D2E; --t2:#4A5568; --t3:#8A96A6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --navy:#2A5298; --navy-dark:#1B3F6E; --navy-mid:#4A7CC7; --navy-soft:rgba(74,124,199,0.12);
+    --teal:#3D8B5A; --teal-dark:#2E7D52; --teal-mid:#5aab7a; --teal-soft:rgba(90,171,122,0.12);
+    --brand-gradient:linear-gradient(135deg,#1a3560 0%,#1f4d33 100%);
+    --surface:#0F172A; --panel:#1E293B; --border:#334155;
+    --t1:#F1F5F9; --t2:#94A3B8; --t3:#64748B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --navy:#2A5298; --navy-dark:#1B3F6E; --navy-mid:#4A7CC7; --navy-soft:rgba(74,124,199,0.12);
+  --teal:#3D8B5A; --teal-dark:#2E7D52; --teal-mid:#5aab7a; --teal-soft:rgba(90,171,122,0.12);
+  --brand-gradient:linear-gradient(135deg,#1a3560 0%,#1f4d33 100%);
+  --surface:#0F172A; --panel:#1E293B; --border:#334155;
+  --t1:#F1F5F9; --t2:#94A3B8; --t3:#64748B;
+  color-scheme: dark;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--surface);color:var(--t1);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:inherit;text-decoration:none}
 button{cursor:pointer;font-family:inherit}
 
-/* ── HEADER ──────────────────────────────────────────────────────────── */
-.site-header{position:sticky;top:0;z-index:100;background:var(--navy);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
-.logo-mark{width:32px;height:32px;background:rgba(255,255,255,0.12);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:#fff}
+/* header */
+.site-header{background:var(--brand-gradient);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:60px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:34px;height:34px;background:rgba(255,255,255,0.14);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:#fff}
 .logo-text{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:#fff}
-.hdr-right{display:flex;align-items:center;gap:16px}
+.hdr-right{display:flex;align-items:center;gap:14px}
 .hdr-link{font-size:13px;color:rgba(255,255,255,0.65);transition:color 0.15s}
 .hdr-link:hover{color:#fff}
 .hdr-signout{font-size:13px;color:rgba(255,255,255,0.5);background:none;border:1px solid rgba(255,255,255,0.18);border-radius:6px;padding:5px 12px;transition:all 0.15s}
 .hdr-signout:hover{color:#fff;border-color:rgba(255,255,255,0.4)}
 
-/* ── PAGE LAYOUT ─────────────────────────────────────────────────────── */
-.page-wrap{max-width:720px;margin:0 auto;padding:40px 24px 64px}
-@media(max-width:600px){.page-wrap{padding:24px 16px 48px}}
-.page-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--t1);margin-bottom:4px}
-.page-sub{font-size:14px;color:var(--t3);margin-bottom:32px}
+/* hero */
+.account-hero{background:var(--brand-gradient);padding:20px 24px 28px}
+.hero-heading{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:#fff;margin-bottom:4px}
+.hero-sub{font-size:13px;color:rgba(255,255,255,0.55)}
 
-/* ── STATUS CARD ─────────────────────────────────────────────────────── */
-.status-card{background:var(--panel);border:1.5px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;box-shadow:0 2px 12px rgba(0,0,0,0.05)}
-.status-header{padding:20px 24px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.status-badge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px}
-.status-badge .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-/* badge variants */
-.badge-trial{background:var(--gold-soft);color:#92400E;border:1px solid rgba(201,168,76,0.3)}
-.badge-trial .dot{background:var(--gold)}
-.badge-trial-warn{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}
-.badge-trial-warn .dot{background:#D97706}
-.badge-trial-expired{background:var(--red-soft);color:var(--red);border:1px solid var(--red-border)}
-.badge-trial-expired .dot{background:#DC2626}
-.badge-active{background:var(--green-soft);color:#166534;border:1px solid rgba(46,125,82,0.25)}
-.badge-active .dot{background:var(--green)}
-.badge-cancelled{background:#FFF7ED;color:#9A3412;border:1px solid #FED7AA}
-.badge-cancelled .dot{background:#EA580C}
-.badge-lapsed{background:var(--red-soft);color:var(--red);border:1px solid var(--red-border)}
-.badge-lapsed .dot{background:#DC2626}
+/* page */
+.page-wrap{max-width:540px;margin:0 auto;padding:32px 24px 64px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+@media(max-width:600px){.page-wrap{padding:20px 16px 48px}}
 
-.status-plan-name{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--t1);margin-bottom:4px}
-.status-detail{font-size:13px;color:var(--t2);line-height:1.6}
-.status-action{flex-shrink:0}
-.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:700;border:none;color:#fff;cursor:pointer;transition:filter 0.15s,transform 0.1s;white-space:nowrap}
-.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
-.btn-primary.navy{background:var(--navy)}
-.btn-primary.blue{background:var(--blue)}
-.btn-primary.green{background:var(--green)}
-.btn-primary.amber{background:#D97706}
-.btn-primary.red{background:#DC2626}
-.btn-secondary{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;border:1.5px solid var(--border);background:var(--panel);color:var(--t2);cursor:pointer;transition:all 0.15s;white-space:nowrap}
-.btn-secondary:hover{border-color:var(--blue-mid);color:var(--blue-mid)}
-
-/* trial countdown bar */
-.trial-bar{padding:0 24px 18px}
-.trial-track{height:6px;background:var(--surface);border-radius:3px;overflow:hidden}
-.trial-fill{height:100%;border-radius:3px;transition:width 0.3s}
-.trial-fill.safe{background:var(--gold)}
-.trial-fill.warn{background:#D97706}
-.trial-fill.urgent{background:#DC2626}
-.trial-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-top:5px}
-
-/* status divider */
-.status-divider{border:none;border-top:1px solid var(--border);margin:0}
-
-/* access row */
-.access-row{padding:16px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.access-suite{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:7px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface)}
-.access-suite.unlocked{border-color:transparent;background:var(--green-soft);color:#166534}
-.access-suite.gated{color:var(--t3)}
-.access-suite .suite-icon{font-size:15px}
-.access-suite .lock{font-size:12px;opacity:0.6}
-.access-add{font-size:12px;color:var(--blue-mid);font-weight:600;cursor:pointer;text-decoration:underline;margin-left:auto}
-.access-add:hover{color:var(--blue)}
-
-/* ── SECTION ─────────────────────────────────────────────────────────── */
-.section{background:var(--panel);border:1.5px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;box-shadow:0 2px 12px rgba(0,0,0,0.05)}
-.section-head{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-.section-title{font-size:14px;font-weight:700;color:var(--t1)}
-.section-body{padding:20px 24px}
-
-/* plan detail rows */
-.detail-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
-.detail-row:last-child{border-bottom:none}
-.detail-label{color:var(--t3);font-weight:500}
-.detail-value{color:var(--t1);font-weight:600;text-align:right}
-.detail-value.green{color:var(--green-mid)}
-.detail-value.amber{color:#D97706}
-.detail-value.red{color:#DC2626}
-
-/* action list */
-.action-list{display:flex;flex-direction:column;gap:10px}
-.action-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);transition:border-color 0.15s}
-.action-item:hover{border-color:var(--blue-mid)}
-.action-item-left{display:flex;align-items:center;gap:12px}
-.action-icon{font-size:18px;width:28px;text-align:center;flex-shrink:0}
-.action-label{font-size:14px;font-weight:600;color:var(--t1);display:block;margin-bottom:1px}
-.action-desc{font-size:12px;color:var(--t3)}
-.action-arrow{color:var(--t3);font-size:14px}
-
-/* upgrade prompt */
-.upgrade-prompt{background:linear-gradient(135deg,var(--blue) 0%,var(--blue-mid) 100%);border-radius:12px;padding:24px;color:#fff;margin-bottom:20px}
-.upgrade-prompt.green-grad{background:linear-gradient(135deg,var(--green) 0%,var(--green-mid) 100%)}
-.upgrade-prompt.red-grad{background:linear-gradient(135deg,#991B1B 0%,#DC2626 100%)}
-.upgrade-prompt.amber-grad{background:linear-gradient(135deg,#92400E 0%,#D97706 100%)}
-.up-eyebrow{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:0.75;margin-bottom:8px}
-.up-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:6px;line-height:1.3}
-.up-sub{font-size:13px;opacity:0.85;margin-bottom:16px;line-height:1.6}
-.up-actions{display:flex;gap:10px;flex-wrap:wrap}
-.up-btn{padding:10px 18px;border-radius:8px;font-size:14px;font-weight:700;border:none;cursor:pointer;transition:filter 0.15s;white-space:nowrap}
-.up-btn.white{background:#fff;color:var(--blue)}
-.up-btn.white.green-text{color:var(--green)}
-.up-btn.white.amber-text{color:#92400E}
-.up-btn.white.red-text{color:#991B1B}
-.up-btn.outline{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,0.4)}
-.up-btn:hover{filter:brightness(0.95)}
-
-/* ── LOADING STATE ───────────────────────────────────────────────────── */
-.loading-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 24px;gap:14px;color:var(--t3)}
-.loading-spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin 0.8s linear infinite}
+/* loading */
+.loading{text-align:center;padding:64px 24px;color:var(--t3)}
+.loading-spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--navy-mid);border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 16px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* ── FOOTER ──────────────────────────────────────────────────────────── */
-.site-footer{background:var(--navy);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
-.footer-brand{font-family:'Playfair Display',serif;font-size:14px;font-weight:700;color:#fff}
+/* suite cards */
+.suite-stack{display:flex;flex-direction:column;gap:14px}
+.suite-card{background:var(--panel);border:1.5px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 1px 8px rgba(0,0,0,0.05)}
+.suite-card.navy-card{border-left:4px solid var(--navy)}
+.suite-card.teal-card{border-left:4px solid var(--teal)}
+
+.suite-body{padding:18px 20px 14px}
+.suite-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.suite-identity{display:flex;align-items:center;gap:11px}
+.suite-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.suite-icon.navy{background:var(--navy-soft)}
+.suite-icon.teal{background:var(--teal-soft)}
+.suite-name{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:var(--t1)}
+.suite-models{font-size:11px;color:var(--t3);margin-top:1px}
+
+/* status pill */
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.status-pill .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.pill-trial{background:var(--gold-soft);color:#92400E;border:1px solid rgba(201,168,76,0.3)}
+.pill-active{background:rgba(46,125,82,0.1);color:var(--teal-dark);border:1px solid rgba(46,125,82,0.25)}
+.pill-ended{background:var(--red-soft);color:var(--red);border:1px solid rgba(220,38,38,0.25)}
+
+/* status line */
+.suite-status{font-size:13px;color:var(--t2)}
+.suite-status strong{color:var(--t1);font-weight:600}
+.suite-status.red{color:var(--red)}
+
+/* manage button */
+.suite-footer{border-top:1px solid var(--border)}
+.manage-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 20px;background:none;border:none;font-size:14px;font-weight:700;cursor:pointer;transition:background 0.15s}
+.manage-btn:hover{background:var(--surface)}
+.manage-btn.navy-btn{color:var(--navy-mid)}
+.manage-btn.teal-btn{color:var(--teal-mid)}
+.manage-btn.red-btn{color:var(--red)}
+.manage-arrow{font-size:18px;opacity:0.35;font-weight:300}
+
+/* footer */
+.site-footer{background:var(--brand-gradient);padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:48px}
+.footer-brand{font-family:'Playfair Display',serif;font-size:13px;font-weight:700;color:#fff}
 .footer-links{display:flex;gap:20px}
 .footer-links a{font-size:12px;color:rgba(255,255,255,0.4)}
 .footer-links a:hover{color:rgba(255,255,255,0.75)}
-
-/* ── ADD SUITE MODAL ─────────────────────────────────────────────────── */
-.modal-backdrop{position:fixed;inset:0;background:rgba(10,18,30,0.55);backdrop-filter:blur(3px);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity 0.2s}
-.modal-backdrop.open{opacity:1;pointer-events:all}
-.modal{background:#fff;border-radius:16px;padding:32px 28px 28px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,0.25);transform:translateY(12px);transition:transform 0.2s;position:relative}
-.modal-backdrop.open .modal{transform:translateY(0)}
-.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;color:var(--t3);line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer}
-.modal-close:hover{color:var(--t1)}
-.modal h2{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--t1);margin-bottom:6px}
-.modal-sub{font-size:13px;color:var(--t2);margin-bottom:20px;line-height:1.6}
-.suite-option{border:1.5px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px;cursor:pointer;transition:border-color 0.15s,background 0.15s}
-.suite-option:hover{border-color:var(--green-mid);background:var(--green-soft)}
-.suite-option-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.suite-option-name{font-size:14px;font-weight:700;color:var(--t1)}
-.suite-option-price{font-size:13px;font-weight:700;color:var(--green-mid)}
-.suite-option-desc{font-size:12px;color:var(--t3)}
 </style>
 </head>
 <body>
@@ -172,491 +116,154 @@ button{cursor:pointer;font-family:inherit}
     <div class="logo-text">CapPlan</div>
   </a>
   <div class="hdr-right">
-    <a class="hdr-link" href="../business/us/index.html" id="hdrBusinessLink" style="display:none">Business models</a>
-    <a class="hdr-link" href="../personal/index.html" id="hdrPersonalLink" style="display:none">Personal models</a>
-    <button class="hdr-signout" onclick="signOut()">Sign out</button>
+    <a class="hdr-link" href="/business/">Business</a>
+    <a class="hdr-link" href="/personal/">Personal</a>
+    <button class="hdr-signout" onclick="CapPlanAuth.logout()">Sign out</button>
   </div>
 </header>
 
+<div class="account-hero">
+  <div class="hero-heading">Your subscriptions</div>
+  <div class="hero-sub" id="heroEmail"></div>
+</div>
+
 <div class="page-wrap">
-
-  <!-- Loading state (shown while Supabase resolves) -->
-  <div class="loading-state" id="loadingState">
+  <div id="loadingState" class="loading">
     <div class="loading-spinner"></div>
-    <div>Loading your account…</div>
+    <div>Loading your subscriptions…</div>
   </div>
-
-  <!-- Main content (hidden until state resolved) -->
-  <div id="mainContent" style="display:none">
-    <div class="page-title">My Account</div>
-    <p class="page-sub" id="pageSubLine">Welcome back</p>
-
-    <!-- ── UPGRADE / ALERT PROMPT (conditional) ── -->
-    <div id="upgradePrompt" style="display:none"></div>
-
-    <!-- ── STATUS CARD ── -->
-    <div class="status-card">
-      <div class="status-header">
-        <div>
-          <div class="status-badge" id="statusBadge">
-            <span class="dot"></span>
-            <span id="statusBadgeText">Active</span>
-          </div>
-          <div class="status-plan-name" id="planName">CapPlan Business</div>
-          <div class="status-detail" id="statusDetail">Loading…</div>
-        </div>
-        <div class="status-action" id="statusAction"></div>
-      </div>
-
-      <!-- Trial progress bar (shown for trial states only) -->
-      <div class="trial-bar" id="trialBar" style="display:none">
-        <div class="trial-track">
-          <div class="trial-fill safe" id="trialFill" style="width:100%"></div>
-        </div>
-        <div class="trial-labels">
-          <span>Trial started</span>
-          <span id="trialDaysLabel">14 days remaining</span>
-          <span>Day 14</span>
-        </div>
-      </div>
-
-      <hr class="status-divider">
-
-      <!-- Access row -->
-      <div class="access-row" id="accessRow">
-        <!-- Populated by JS -->
-      </div>
-    </div>
-
-    <!-- ── PLAN DETAILS ── -->
-    <div class="section" id="planDetailsSection">
-      <div class="section-head">
-        <div class="section-title">Plan details</div>
-      </div>
-      <div class="section-body" style="padding:0 24px">
-        <div id="planDetailRows"><!-- populated by JS --></div>
-      </div>
-    </div>
-
-    <!-- ── QUICK ACTIONS ── -->
-    <div class="section">
-      <div class="section-head">
-        <div class="section-title">Account &amp; billing</div>
-      </div>
-      <div class="section-body">
-        <div class="action-list" id="actionList"><!-- populated by JS --></div>
-      </div>
-    </div>
-
-  </div><!-- /mainContent -->
-</div><!-- /page-wrap -->
-
-<!-- ADD PERSONAL SUITE MODAL -->
-<div class="modal-backdrop" id="addSuiteModal" role="dialog" aria-modal="true">
-  <div class="modal">
-    <button class="modal-close" onclick="closeAddSuiteModal()" aria-label="Close">&times;</button>
-    <h2>Add Personal Suite</h2>
-    <p class="modal-sub">As a Business subscriber you can add the Personal Suite at a discounted bundle rate — billed annually.</p>
-    <div class="suite-option" onclick="addPersonalSuite()">
-      <div class="suite-option-top">
-        <span class="suite-option-name">Personal Suite — Bundle add-on</span>
-        <span class="suite-option-price">$97/year</span>
-      </div>
-      <div class="suite-option-desc">9 personal finance models · Renews annually · Cancel any time</div>
-    </div>
-    <p style="font-size:12px;color:var(--t3);margin-top:8px">Regular Personal price is $120/year. Bundle saves you $23/year.</p>
-  </div>
+  <div class="suite-stack" id="suiteStack" style="display:none"></div>
 </div>
 
 <footer class="site-footer">
   <div class="footer-brand">CapPlan</div>
   <div class="footer-links">
     <a href="/">Home</a>
-    <a href="../privacy.html">Privacy</a>
-    <a href="../terms.html">Terms</a>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
     <a href="mailto:support@capplan.io">Support</a>
   </div>
 </footer>
 
+<script src="/capplan-auth.js"></script>
 <script>
-// ─────────────────────────────────────────────────────────────────────────────
-// SUBSCRIBER STATE DEFINITIONS
-// In production these come from CapPlanAuth.getSubscriberState() which reads
-// Supabase. Here we define the full set so the UI handles every case.
-//
-// state values:
-//   trial_active | trial_expiring | trial_expired
-//   paid_monthly | paid_annual
-//   paid_cancelled          (paid, period still running, won't renew)
-//   paid_lapsed             (payment failed / period ended)
-// ─────────────────────────────────────────────────────────────────────────────
-
-var STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/login/YOUR_PORTAL_ID'; // replace at deploy
-
-function formatDate(isoString) {
-  if (!isoString) return '—';
-  var d = new Date(isoString);
-  return d.toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'});
+function fmt(iso){
+  if(!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
 }
 
-function daysUntil(isoString) {
-  if (!isoString) return 0;
-  var diff = new Date(isoString) - new Date();
-  return Math.max(0, Math.ceil(diff / 86400000));
+function suiteCard(label, icon, colorKey, manageHref, sub){
+  if(!sub){
+    // Suite not subscribed — shouldn't appear on hub, but guard anyway
+    return '';
+  }
+  var isTrial   = sub.state === 'trial_active' || sub.state === 'trial_expiring';
+  var isExpired = sub.state === 'trial_expired' || sub.state === 'paid_lapsed';
+  var isPaid    = sub.state === 'paid_monthly' || sub.state === 'paid_annual' || sub.state === 'paid_cancelled';
+
+  // Pill
+  var pillClass = isExpired ? 'pill-ended' : isTrial ? 'pill-trial' : 'pill-active';
+  var dotColor  = isExpired ? '#f87171'    : isTrial ? '#C9A84C'    : '#4ade80';
+  var pillText  = isExpired ? 'Trial ended' : isTrial ? 'Free trial' : 'Active';
+
+  // Status line
+  var statusHtml = '';
+  var statusCls  = 'suite-status';
+  if(isTrial){
+    statusHtml = 'Free trial · Ends <strong>'+fmt(sub.trialEndsAt)+'</strong>';
+  } else if(isExpired){
+    statusHtml = 'Trial ended '+fmt(sub.trialEndsAt)+'. Model 1 remains free.';
+    statusCls += ' red';
+  } else if(isPaid){
+    var planLabel = sub.billing === 'annual' ? 'Annual plan' : 'Monthly plan';
+    statusHtml = planLabel+' · Renews <strong>'+fmt(sub.renewsAt)+'</strong>';
+  }
+
+  // Button
+  var btnLabel = isExpired ? 'Subscribe to unlock all models' : 'Manage '+label+' subscription';
+  var btnCls   = isExpired ? 'red-btn' : colorKey+'-btn';
+
+  return '<div class="suite-card '+colorKey+'-card">'+
+    '<div class="suite-body">'+
+      '<div class="suite-top">'+
+        '<div class="suite-identity">'+
+          '<div class="suite-icon '+colorKey+'">'+icon+'</div>'+
+          '<div>'+
+            '<div class="suite-name">'+label+'</div>'+
+            '<div class="suite-models">'+(colorKey==='navy'?'13':'9')+' models</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="status-pill '+pillClass+'"><span class="dot" style="background:'+dotColor+'"></span>'+pillText+'</div>'+
+      '</div>'+
+      '<p class="'+statusCls+'">'+statusHtml+'</p>'+
+    '</div>'+
+    '<div class="suite-footer">'+
+      '<button class="manage-btn '+btnCls+'" onclick="window.location.href=\''+manageHref+'\'">' +
+        '<span>'+btnLabel+'</span><span class="manage-arrow">›</span>'+
+      '</button>'+
+    '</div>'+
+  '</div>';
 }
 
-// ── Render the dashboard given a subscriber state object ─────────────────────
-function renderDashboard(sub) {
-  // sub shape:
-  // { state, email, suites:['business_us'|'business_intl'|'personal'],
-  //   billing:'monthly'|'annual'|null, trialEndsAt, renewsAt, cancelledAt,
-  //   trialStartedAt }
-
-  document.getElementById('loadingState').style.display = 'none';
-  document.getElementById('mainContent').style.display = 'block';
-
-  var suites = sub.suites || [];
-  var hasBusiness = suites.some(function(s){ return s.startsWith('business'); });
-  var hasPersonal = suites.includes('personal');
-  var isBusinessUS = suites.includes('business_us');
-
-  // Show nav links
-  if (hasBusiness) document.getElementById('hdrBusinessLink').style.display = '';
-  if (hasPersonal) document.getElementById('hdrPersonalLink').style.display = '';
-
-  document.getElementById('pageSubLine').textContent = sub.email || '';
-
-  // ── STATUS BADGE ──────────────────────────────────────────────────────────
-  var badge = document.getElementById('statusBadge');
-  var badgeText = document.getElementById('statusBadgeText');
-  badge.className = 'status-badge';
-
-  var daysLeft = sub.trialEndsAt ? daysUntil(sub.trialEndsAt) : 0;
-  var trialPct = sub.trialStartedAt
-    ? Math.min(100, Math.max(0, (1 - daysLeft/14) * 100))
-    : 50;
-
-  switch(sub.state) {
-    case 'trial_active':
-      badge.classList.add('badge-trial');
-      badgeText.textContent = 'Free trial';
-      break;
-    case 'trial_expiring':
-      badge.classList.add('badge-trial-warn');
-      badgeText.textContent = 'Trial ending soon';
-      break;
-    case 'trial_expired':
-      badge.classList.add('badge-trial-expired');
-      badgeText.textContent = 'Trial ended';
-      break;
-    case 'paid_monthly':
-    case 'paid_annual':
-      badge.classList.add('badge-active');
-      badgeText.textContent = 'Active';
-      break;
-    case 'paid_cancelled':
-      badge.classList.add('badge-cancelled');
-      badgeText.textContent = 'Cancels soon';
-      break;
-    case 'paid_lapsed':
-      badge.classList.add('badge-lapsed');
-      badgeText.textContent = 'Access ended';
-      break;
+async function init(){
+  // Handle Auth0 callback
+  var params = new URLSearchParams(window.location.search);
+  if(params.get('code')){
+    try { await CapPlanAuth.handleCallback(); } catch(e){}
+    // Route single-suite subscribers to their stream page
+    await CapPlanAuth.routeAfterLogin();
   }
 
-  // ── PLAN NAME ─────────────────────────────────────────────────────────────
-  var planNames = [];
-  if (hasBusiness) planNames.push('CapPlan Business' + (isBusinessUS ? ' — US Edition' : ' — International'));
-  if (hasPersonal) planNames.push('CapPlan Personal');
-  document.getElementById('planName').textContent = planNames.join(' + ') || 'CapPlan';
+  // Require auth
+  var idToken = CapPlanAuth.getIdToken();
+  if(!idToken){ CapPlanAuth.login(); return; }
 
-  // ── STATUS DETAIL ─────────────────────────────────────────────────────────
-  var detail = document.getElementById('statusDetail');
-  switch(sub.state) {
-    case 'trial_active':
-      detail.textContent = daysLeft + ' day' + (daysLeft===1?'':'s') + ' remaining in your free trial. No credit card required.';
-      break;
-    case 'trial_expiring':
-      detail.textContent = 'Your trial ends in ' + daysLeft + ' day' + (daysLeft===1?'':'s') + '. Upgrade now to keep full access.';
-      break;
-    case 'trial_expired':
-      detail.textContent = 'Your trial ended on ' + formatDate(sub.trialEndsAt) + '. Only the free model remains open.';
-      break;
-    case 'paid_monthly':
-      detail.textContent = 'Next billing date: ' + formatDate(sub.renewsAt) + '.';
-      break;
-    case 'paid_annual':
-      detail.textContent = 'Annual plan · renews ' + formatDate(sub.renewsAt) + '.';
-      break;
-    case 'paid_cancelled':
-      detail.textContent = 'You\'ve cancelled. Access continues until ' + formatDate(sub.renewsAt) + '.';
-      break;
-    case 'paid_lapsed':
-      detail.textContent = 'Your subscription lapsed. Only the free model remains open.';
-      break;
-  }
-
-  // ── STATUS ACTION BUTTON ──────────────────────────────────────────────────
-  var actionEl = document.getElementById('statusAction');
-  actionEl.innerHTML = '';
-  if (['trial_active','trial_expiring'].includes(sub.state)) {
-    var ab = document.createElement('button');
-    ab.className = 'btn-primary blue';
-    ab.textContent = 'Upgrade now →';
-    ab.onclick = function(){ showUpgradeOptions(sub); };
-    actionEl.appendChild(ab);
-  } else if (['trial_expired','paid_lapsed'].includes(sub.state)) {
-    var ab2 = document.createElement('button');
-    ab2.className = 'btn-primary red';
-    ab2.textContent = 'Restore access →';
-    ab2.onclick = function(){ showUpgradeOptions(sub); };
-    actionEl.appendChild(ab2);
-  } else if (sub.state === 'paid_cancelled') {
-    var ab3 = document.createElement('button');
-    ab3.className = 'btn-primary green';
-    ab3.textContent = 'Resubscribe →';
-    ab3.onclick = function(){ window.location.href = STRIPE_PORTAL_URL; };
-    actionEl.appendChild(ab3);
-  }
-
-  // ── TRIAL PROGRESS BAR ────────────────────────────────────────────────────
-  if (['trial_active','trial_expiring','trial_expired'].includes(sub.state)) {
-    document.getElementById('trialBar').style.display = 'block';
-    var fill = document.getElementById('trialFill');
-    fill.style.width = trialPct + '%';
-    fill.className = 'trial-fill ' + (daysLeft > 7 ? 'safe' : daysLeft > 2 ? 'warn' : 'urgent');
-    document.getElementById('trialDaysLabel').textContent =
-      sub.state === 'trial_expired' ? 'Trial ended' : daysLeft + ' day' + (daysLeft===1?'':'s') + ' left';
-  }
-
-  // ── ACCESS ROW ────────────────────────────────────────────────────────────
-  var accessRow = document.getElementById('accessRow');
-  accessRow.innerHTML = '';
-  var trialOrPaid = ['trial_active','trial_expiring','paid_monthly','paid_annual','paid_cancelled'].includes(sub.state);
-
-  // Business suite
-  var bizDiv = document.createElement('div');
-  bizDiv.className = 'access-suite ' + (hasBusiness && trialOrPaid ? 'unlocked' : 'gated');
-  bizDiv.innerHTML = '<span class="suite-icon">💼</span>' +
-    '<span>' + (isBusinessUS ? 'Business — US' : hasBusiness ? 'Business — Intl' : 'Business') + '</span>' +
-    (hasBusiness && trialOrPaid ? '' : '<span class="lock">🔒</span>');
-  accessRow.appendChild(bizDiv);
-
-  // Personal suite
-  var perDiv = document.createElement('div');
-  perDiv.className = 'access-suite ' + (hasPersonal && trialOrPaid ? 'unlocked' : 'gated');
-  perDiv.innerHTML = '<span class="suite-icon">🏠</span><span>Personal</span>' +
-    (hasPersonal && trialOrPaid ? '' : '<span class="lock">🔒</span>');
-  accessRow.appendChild(perDiv);
-
-  // Bundle add-on prompt (Business subscribers without Personal)
-  if (hasBusiness && !hasPersonal && ['paid_monthly','paid_annual'].includes(sub.state)) {
-    var addLink = document.createElement('a');
-    addLink.className = 'access-add';
-    addLink.textContent = '+ Add Personal Suite ($97/yr)';
-    addLink.onclick = function(e){ e.preventDefault(); openAddSuiteModal(); };
-    addLink.href = '#';
-    accessRow.appendChild(addLink);
-  }
-
-  // ── PLAN DETAIL ROWS ──────────────────────────────────────────────────────
-  var rows = [];
-
-  if (['paid_monthly','paid_annual','paid_cancelled'].includes(sub.state)) {
-    rows.push({ label: 'Plan', value: sub.state === 'paid_monthly' ? 'Monthly · $37/month' : 'Annual · $30/month ($360/year)' });
-    rows.push({ label: 'Status', value: sub.state === 'paid_cancelled' ? 'Cancels ' + formatDate(sub.renewsAt) : 'Active', cls: sub.state === 'paid_cancelled' ? 'amber' : 'green' });
-    rows.push({ label: 'Next renewal', value: sub.state === 'paid_cancelled' ? '—' : formatDate(sub.renewsAt) });
-    rows.push({ label: 'Email', value: sub.email || '—' });
-  } else if (['trial_active','trial_expiring'].includes(sub.state)) {
-    rows.push({ label: 'Trial started', value: formatDate(sub.trialStartedAt) });
-    rows.push({ label: 'Trial ends', value: formatDate(sub.trialEndsAt), cls: daysLeft <= 2 ? 'red' : daysLeft <= 7 ? 'amber' : '' });
-    rows.push({ label: 'Models available', value: (hasBusiness ? '13 Business' : '') + (hasBusiness && hasPersonal ? ' + ' : '') + (hasPersonal ? '9 Personal' : '') });
-    rows.push({ label: 'Email', value: sub.email || '—' });
-  } else if (['trial_expired','paid_lapsed'].includes(sub.state)) {
-    rows.push({ label: 'Email', value: sub.email || '—' });
-    rows.push({ label: 'Models available', value: 'Free model only', cls: 'red' });
-    rows.push({ label: 'To restore', value: 'Subscribe to unlock all models' });
-  }
-
-  var rowHtml = rows.map(function(r){
-    return '<div class="detail-row">' +
-      '<span class="detail-label">' + r.label + '</span>' +
-      '<span class="detail-value ' + (r.cls||'') + '">' + r.value + '</span>' +
-      '</div>';
-  }).join('');
-  document.getElementById('planDetailRows').innerHTML = rowHtml;
-
-  // ── QUICK ACTIONS ─────────────────────────────────────────────────────────
-  var actions = [];
-
-  if (['paid_monthly','paid_annual','paid_cancelled'].includes(sub.state)) {
-    actions.push({ icon:'💳', label:'Manage billing', desc:'Change plan, update payment method, or cancel', onclick: function(){ window.open(STRIPE_PORTAL_URL,'_blank'); } });
-    actions.push({ icon:'📄', label:'View invoices', desc:'Download past receipts', onclick: function(){ window.open(STRIPE_PORTAL_URL,'_blank'); } });
-  }
-
-  if (['trial_active','trial_expiring'].includes(sub.state)) {
-    actions.push({ icon:'⬆️', label:'Upgrade to paid', desc:'Keep all models after your trial ends', onclick: function(){ showUpgradeOptions(sub); } });
-  }
-
-  if (['trial_expired','paid_lapsed'].includes(sub.state)) {
-    actions.push({ icon:'🔑', label:'Restore full access', desc:'Subscribe to unlock all models', onclick: function(){ showUpgradeOptions(sub); } });
-  }
-
-  actions.push({ icon:'🔒', label:'Change password', desc:'Update your login credentials', onclick: function(){ if(typeof CapPlanAuth!=='undefined') CapPlanAuth.changePassword(); } });
-  actions.push({ icon:'📧', label:'Update email', desc:'Change the email on your account', onclick: function(){ if(typeof CapPlanAuth!=='undefined') CapPlanAuth.changeEmail(); } });
-  actions.push({ icon:'🗑️', label:'Delete account', desc:'Permanently remove your account and data', onclick: confirmDeleteAccount });
-
-  var actionHtml = actions.map(function(a){
-    return '<div class="action-item" onclick="('+a.onclick.toString())()" style="cursor:pointer">' +
-      '<div class="action-item-left">' +
-        '<span class="action-icon">' + a.icon + '</span>' +
-        '<div><span class="action-label">' + a.label + '</span>' +
-        '<span class="action-desc">' + a.desc + '</span></div>' +
-      '</div>' +
-      '<span class="action-arrow">›</span>' +
-    '</div>';
-  }).join('');
-  document.getElementById('actionList').innerHTML = actionHtml;
-
-  // ── UPGRADE PROMPT BANNER ─────────────────────────────────────────────────
-  renderUpgradePrompt(sub, daysLeft);
-}
-
-function renderUpgradePrompt(sub, daysLeft) {
-  var el = document.getElementById('upgradePrompt');
-  el.style.display = 'none';
-  el.innerHTML = '';
-
-  var html = '';
-  switch(sub.state) {
-    case 'trial_expiring':
-      html = '<div class="upgrade-prompt amber-grad">' +
-        '<div class="up-eyebrow">⏰ Trial ending in ' + daysLeft + ' day' + (daysLeft===1?'':'s') + '</div>' +
-        '<div class="up-title">Don\'t lose access to all your models</div>' +
-        '<div class="up-sub">Your trial ends soon. Subscribe now to keep working without interruption.</div>' +
-        '<div class="up-actions">' +
-        '<button class="up-btn white amber-text" onclick="startCheckout(\'monthly\')">Monthly — $37/month</button>' +
-        '<button class="up-btn white amber-text" onclick="startCheckout(\'annual\')">Annual — $30/month · Save $84</button>' +
-        '</div></div>';
-      break;
-    case 'trial_expired':
-      html = '<div class="upgrade-prompt red-grad">' +
-        '<div class="up-eyebrow">🔒 Trial ended</div>' +
-        '<div class="up-title">Restore access to all your models</div>' +
-        '<div class="up-sub">Your trial has ended. Subscribe to unlock all 13 models again.</div>' +
-        '<div class="up-actions">' +
-        '<button class="up-btn white red-text" onclick="startCheckout(\'monthly\')">Monthly — $37/month</button>' +
-        '<button class="up-btn white red-text" onclick="startCheckout(\'annual\')">Annual — $30/month · Save $84</button>' +
-        '</div></div>';
-      break;
-    case 'paid_lapsed':
-      html = '<div class="upgrade-prompt red-grad">' +
-        '<div class="up-eyebrow">⚠️ Access suspended</div>' +
-        '<div class="up-title">Your subscription needs attention</div>' +
-        '<div class="up-sub">There was a problem with your last payment. Update your billing details to restore access.</div>' +
-        '<div class="up-actions">' +
-        '<button class="up-btn white red-text" onclick="window.open(\'' + STRIPE_PORTAL_URL + '\',\'_blank\')">Update billing details →</button>' +
-        '</div></div>';
-      break;
-    case 'paid_cancelled':
-      html = '<div class="upgrade-prompt">' +
-        '<div class="up-eyebrow">📅 Subscription ending</div>' +
-        '<div class="up-title">Your access continues for now</div>' +
-        '<div class="up-sub">You\'ve cancelled but you still have full access until your period ends. Changed your mind?</div>' +
-        '<div class="up-actions">' +
-        '<button class="up-btn white" onclick="window.open(\'' + STRIPE_PORTAL_URL + '\',\'_blank\')">Reactivate subscription →</button>' +
-        '</div></div>';
-      break;
-  }
-
-  if (html) {
-    el.innerHTML = html;
-    el.style.display = 'block';
-  }
-}
-
-// ── Upgrade / restore flow ───────────────────────────────────────────────────
-function showUpgradeOptions(sub) {
-  // For now direct to Stripe checkout via CapPlanAuth
-  // In a full implementation this could open a plan-picker modal
-  startCheckout('annual');
-}
-
-async function startCheckout(billing) {
+  // Single-suite subscribers who arrive here without a code get routed too
+  // (e.g. bookmarked /account/ directly)
+  var claims = null;
   try {
-    if (typeof CapPlanAuth !== 'undefined') {
-      var suiteId = document.getElementById('hdrBusinessLink').style.display !== 'none'
-        ? 'business_us' : 'personal';
-      await CapPlanAuth.startCheckout(suiteId, billing);
-    }
-  } catch(e) {
-    alert('Could not open checkout. Please try again.');
-  }
-}
+    // decode without importing jwt helper — available from CapPlanAuth internals
+    // by calling getSubscriberState which triggers auth check
+  } catch(e){}
 
-// ── Add Personal Suite modal ─────────────────────────────────────────────────
-function openAddSuiteModal() {
-  document.getElementById('addSuiteModal').classList.add('open');
-}
-function closeAddSuiteModal() {
-  document.getElementById('addSuiteModal').classList.remove('open');
-}
-document.getElementById('addSuiteModal').addEventListener('click', function(e){
-  if (e.target === this) closeAddSuiteModal();
-});
-async function addPersonalSuite() {
-  closeAddSuiteModal();
-  if (typeof CapPlanAuth !== 'undefined') {
-    await CapPlanAuth.startCheckout('personal_bundle', 'annual');
-  }
-}
-
-// ── Delete account ───────────────────────────────────────────────────────────
-function confirmDeleteAccount() {
-  if (window.confirm('Are you sure you want to permanently delete your account? This cannot be undone.')) {
-    if (typeof CapPlanAuth !== 'undefined') {
-      CapPlanAuth.deleteAccount();
-    }
-  }
-}
-
-// ── Sign out ─────────────────────────────────────────────────────────────────
-function signOut() {
-  if (typeof CapPlanAuth !== 'undefined') {
-    CapPlanAuth.logout();
-  } else {
-    window.location.href = '/';
-  }
-}
-
-// ── Boot ─────────────────────────────────────────────────────────────────────
-async function init() {
   try {
-    if (typeof CapPlanAuth !== 'undefined' && CapPlanAuth.getSubscriberState) {
-      var sub = await CapPlanAuth.getSubscriberState();
-      renderDashboard(sub);
-    } else {
-      // Dev/preview fallback — render a sample state so the UI is visible
-      renderDashboard({
-        state: 'trial_active',
-        email: 'preview@example.com',
-        suites: ['business_us'],
-        billing: null,
-        trialStartedAt: new Date(Date.now() - 5*86400000).toISOString(),
-        trialEndsAt: new Date(Date.now() + 9*86400000).toISOString(),
-        renewsAt: null
-      });
+    var allStates = await CapPlanAuth.getAllSubscriberStates();
+    var suites = Object.keys(allStates);
+
+    // Redirect single-suite subscribers to their stream page
+    if(suites.length === 1){
+      window.location.replace(suites[0] === 'business' ? '/business/account/' : '/personal/account/');
+      return;
     }
-  } catch(e) {
+
+    // Set email in hero
+    var anyState = allStates[suites[0]];
+    document.getElementById('heroEmail').textContent = anyState ? anyState.email : '';
+
+    // Build cards
+    var html = '';
+    if(allStates.business) html += suiteCard('Business', '💼', 'navy', '/business/account/', allStates.business);
+    if(allStates.personal) html += suiteCard('Personal', '🏠', 'teal', '/personal/account/', allStates.personal);
+
+    document.getElementById('loadingState').style.display = 'none';
+    var stack = document.getElementById('suiteStack');
+    stack.innerHTML = html;
+    stack.style.display = 'flex';
+
+    // If user has no suites yet, show a friendly prompt
+    if(!allStates.business && !allStates.personal){
+      stack.innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--t3);font-size:14px">No active subscriptions. <a href="/" style="color:var(--navy-mid);font-weight:600">Start a free trial →</a></div>';
+      stack.style.display = 'block';
+    }
+
+  } catch(e){
     document.getElementById('loadingState').innerHTML =
-      '<div style="color:var(--t3);text-align:center;padding:60px 24px">' +
-      '<div style="font-size:24px;margin-bottom:12px">⚠️</div>' +
-      '<div style="font-size:14px">Could not load your account. Please refresh or <a href="/" style="color:var(--blue-mid)">return home</a>.</div>' +
-      '</div>';
+      '<div style="color:var(--t3);text-align:center;padding:60px 24px;font-size:14px">'+
+      'Unable to load your subscriptions. Please <a href="/account/" style="color:var(--navy-mid)">refresh</a>.</div>';
   }
 }
 
-if (document.readyState === 'loading') {
+if(document.readyState === 'loading'){
   document.addEventListener('DOMContentLoaded', init);
 } else {
   init();
