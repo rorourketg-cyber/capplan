@@ -1,0 +1,593 @@
+<title>CapPlan Business International — Welcome</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --navy: #1B3F6E;
+  --navy-mid: #2A5298;
+  --navy-dark: #0F2545;
+  --navy-soft: rgba(27,63,110,0.08);
+  --navy-border: rgba(27,63,110,0.18);
+  --surface: #F5F7FA;
+  --panel: #ffffff;
+  --border: #E2E6EC;
+  --t1: #0F1D2E;
+  --t2: #4A5568;
+  --t3: #8A96A6;
+  --amber: #D97706;
+  --amber-soft: rgba(217,119,6,0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --navy: #2A5298; --navy-mid: #4a7acc; --navy-dark: #1B3F6E;
+    --navy-soft: rgba(74,122,204,0.1); --navy-border: rgba(74,122,204,0.2);
+    --surface: #0D1420; --panel: #111827; --border: #1E2D45;
+    --t1: #EEF2F8; --t2: #94A3B8; --t3: #4A6080;
+    --amber: #FBBF24; --amber-soft: rgba(251,191,36,0.08);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --navy: #2A5298; --navy-mid: #4a7acc; --navy-dark: #1B3F6E;
+  --navy-soft: rgba(74,122,204,0.1); --navy-border: rgba(74,122,204,0.2);
+  --surface: #0D1420; --panel: #111827; --border: #1E2D45;
+  --t1: #EEF2F8; --t2: #94A3B8; --t3: #4A6080;
+  --amber: #FBBF24; --amber-soft: rgba(251,191,36,0.08);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--surface);
+  color: var(--t1);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100%;
+}
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: inherit; }
+
+/* ── Header ── */
+.site-header {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 100;
+  background: var(--navy-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--navy-dark);
+  z-index: 101;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-mark {
+  width: 32px; height: 32px;
+  background: rgba(255,255,255,0.14);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 16px; font-weight: 700; color: #fff;
+}
+.logo-name { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; color: #fff; }
+.logo-stream { font-size: 11px; color: rgba(255,255,255,0.55); letter-spacing: 0.6px; display: block; margin-top: 1px; }
+.hdr-nav { display: flex; align-items: center; gap: 6px; }
+.hdr-btn {
+  font-size: 13px; font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: none;
+  color: rgba(255,255,255,0.75);
+  transition: all 0.15s;
+}
+.hdr-btn:hover { color: #fff; border-color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.08); }
+.hdr-btn.signout { border-color: transparent; color: rgba(255,255,255,0.45); }
+.hdr-btn.signout:hover { color: rgba(255,255,255,0.75); }
+
+/* ── Page wrap ── */
+.page { max-width: 680px; margin: 0 auto; padding-block: 32px 64px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+/* ── Greeting ── */
+.greeting { margin-bottom: 28px; }
+.greeting-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--navy-mid); margin-bottom: 6px; }
+.greeting-heading { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--t1); text-wrap: balance; }
+.greeting-sub { font-size: 14px; color: var(--t2); margin-top: 4px; }
+
+/* ── Trial banner ── */
+.trial-banner {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--amber-soft);
+  border: 1px solid rgba(217,119,6,0.22);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  font-size: 13px;
+}
+.trial-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+.trial-text { flex: 1; color: var(--t2); }
+.trial-text strong { color: var(--t1); }
+.trial-cta { font-size: 12px; font-weight: 700; color: var(--navy-mid); white-space: nowrap; }
+.trial-cta:hover { text-decoration: underline; }
+
+/* ── Section headers ── */
+.section { margin-bottom: 24px; }
+.section-head {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px; font-weight: 700;
+  color: var(--t1);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--border);
+}
+
+/* ── Dropdowns (shared) ── */
+.dropdown-wrap { display: flex; flex-direction: column; gap: 10px; }
+.dropdown-card {
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dropdown-trigger {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: none; border: none; text-align: left; cursor: pointer;
+  transition: background 0.15s;
+}
+.dropdown-trigger:hover { background: var(--navy-soft); }
+.dropdown-trigger[aria-expanded="true"] { background: var(--navy-soft); }
+.dropdown-icon { font-size: 18px; flex-shrink: 0; }
+.dropdown-label { flex: 1; font-size: 14px; font-weight: 600; color: var(--t1); }
+.dropdown-hint { font-size: 12px; color: var(--t3); margin-top: 1px; }
+.dropdown-chevron {
+  color: var(--t3); font-size: 11px;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+.dropdown-trigger[aria-expanded="true"] .dropdown-chevron { transform: rotate(180deg); }
+.dropdown-body { display: none; border-top: 1px solid var(--border); }
+.dropdown-body.open { display: block; }
+
+/* ── Solution finder body ── */
+.sf-body { padding: 16px; }
+.sf-question { font-size: 13px; color: var(--t2); margin-bottom: 12px; font-weight: 500; }
+.sf-options { display: flex; flex-direction: column; gap: 8px; }
+.sf-option {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-size: 13px; font-weight: 600; color: var(--t1);
+  cursor: pointer; transition: all 0.15s;
+}
+.sf-option:hover { border-color: var(--navy-mid); background: var(--navy-soft); color: var(--navy-mid); }
+.sf-option-icon { font-size: 16px; }
+.sf-result {
+  display: none;
+  margin-top: 12px;
+  background: var(--navy-soft);
+  border: 1px solid var(--navy-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.sf-result.show { display: block; }
+.sf-result-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--navy-mid); margin-bottom: 6px; }
+.sf-result-model { font-size: 14px; font-weight: 700; color: var(--t1); margin-bottom: 2px; }
+.sf-result-desc { font-size: 12px; color: var(--t2); margin-bottom: 10px; }
+.sf-open-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 13px; font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 7px;
+  border: none;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.sf-open-btn:hover { filter: brightness(1.1); }
+
+/* ── Model list body ── */
+.model-list { padding: 8px 0; }
+.model-group-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--t3);
+  padding: 10px 16px 6px;
+}
+.model-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background 0.12s;
+  border-top: 1px solid var(--border);
+}
+.model-item:first-of-type { border-top: none; }
+.model-item:hover { background: var(--navy-soft); }
+.model-item-icon {
+  width: 32px; height: 32px; border-radius: 7px;
+  background: var(--navy-soft);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.model-item-text { flex: 1; min-width: 0; }
+.model-item-name { font-size: 13px; font-weight: 600; color: var(--t1); display: block; }
+.model-item-tagline { font-size: 11px; color: var(--t3); display: block; margin-top: 1px; }
+.model-item-arrow { color: var(--t3); font-size: 16px; }
+.model-item.free-model .model-item-icon { background: rgba(201,168,76,0.12); }
+.free-badge {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: rgba(201,168,76,0.15);
+  color: #92400E;
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: 10px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+
+/* ── History section ── */
+.history-list { display: flex; flex-direction: column; gap: 0; background: var(--panel); border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; }
+.history-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.history-item:last-child { border-bottom: none; }
+.history-item:hover { background: var(--navy-soft); }
+.history-date-col { width: 72px; flex-shrink: 0; }
+.history-date { font-size: 11px; font-weight: 600; color: var(--t3); font-variant-numeric: tabular-nums; display: block; }
+.history-time { font-size: 10px; color: var(--t3); display: block; margin-top: 1px; }
+.history-icon {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: var(--navy-soft);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.history-text { flex: 1; min-width: 0; }
+.history-model { font-size: 13px; font-weight: 600; color: var(--t1); display: block; }
+.history-meta { font-size: 11px; color: var(--t3); display: block; margin-top: 1px; }
+.history-arrow { color: var(--t3); font-size: 15px; }
+.history-empty { padding: 32px 16px; text-align: center; color: var(--t3); font-size: 13px; }
+
+/* ── Footer ── */
+.site-footer {
+  background: var(--navy-dark);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+  padding-block: 16px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  margin-top: 32px;
+}
+.footer-brand { font-family: 'Playfair Display', serif; font-size: 14px; font-weight: 700; color: #fff; }
+.footer-links { display: flex; gap: 18px; }
+.footer-links a { font-size: 12px; color: rgba(255,255,255,0.4); }
+.footer-links a:hover { color: rgba(255,255,255,0.75); }
+
+@media (max-width: 480px) {
+  .greeting-heading { font-size: 20px; }
+  .hdr-btn span { display: none; }
+}
+</style>
+
+<header class="site-header">
+  <a class="logo" href="/business/international/">
+    <div class="logo-mark">C</div>
+    <div>
+      <div class="logo-name">CapPlan</div>
+      <span class="logo-stream">Business — International</span>
+    </div>
+  </a>
+  <nav class="hdr-nav">
+    <button class="hdr-btn" onclick="window.location.href='/account/'">
+      <span>My Account</span>
+    </button>
+    <button class="hdr-btn" onclick="window.location.href='/resources/ask-bob.html'">
+      <span>Ask Bob</span>
+    </button>
+    <button class="hdr-btn" onclick="window.location.href='/resources/deep-background.html'">
+      <span>Deep Background</span>
+    </button>
+    <button class="hdr-btn signout" onclick="CapPlanAuth.logout()">
+      Sign out
+    </button>
+  </nav>
+</header>
+
+<div class="page">
+
+  <!-- Greeting -->
+  <div class="greeting">
+    <div class="greeting-label">Business Suite — International Edition</div>
+    <div class="greeting-heading">Welcome back</div>
+    <div class="greeting-sub">What would you like to work on today?</div>
+  </div>
+
+  <!-- Trial status banner (shown during trial) -->
+  <div class="trial-banner">
+    <div class="trial-dot"></div>
+    <div class="trial-text">Free trial · <strong>9 days remaining</strong> — all 13 models are open.</div>
+    <a class="trial-cta" href="/account/">Subscribe →</a>
+  </div>
+
+  <!-- Section 1: What do you want to do today? -->
+  <div class="section">
+    <div class="section-head">What do you want to do today?</div>
+    <div class="dropdown-wrap">
+
+      <!-- Solution Finder dropdown -->
+      <div class="dropdown-card">
+        <button class="dropdown-trigger" aria-expanded="false" onclick="toggleDropdown(this)">
+          <span class="dropdown-icon">🧭</span>
+          <div class="dropdown-label">
+            Solution finder
+            <div class="dropdown-hint">Not sure which model fits your situation?</div>
+          </div>
+          <span class="dropdown-chevron">▼</span>
+        </button>
+        <div class="dropdown-body">
+          <div class="sf-body">
+            <div class="sf-question">What best describes the decision you're facing?</div>
+            <div class="sf-options">
+              <button class="sf-option" onclick="showResult('buy')">
+                <span class="sf-option-icon">🛒</span> Buying or acquiring an asset
+              </button>
+              <button class="sf-option" onclick="showResult('replace')">
+                <span class="sf-option-icon">🔄</span> Replacing an asset we own
+              </button>
+              <button class="sf-option" onclick="showResult('lease')">
+                <span class="sf-option-icon">📋</span> Leasing — as lessee or lessor
+              </button>
+              <button class="sf-option" onclick="showResult('price')">
+                <span class="sf-option-icon">💰</span> Pricing our equipment or services
+              </button>
+              <button class="sf-option" onclick="showResult('value')">
+                <span class="sf-option-icon">🏷️</span> Valuing an asset we own
+              </button>
+            </div>
+            <div class="sf-result" id="sfResult">
+              <div class="sf-result-label">Recommended model</div>
+              <div class="sf-result-model" id="sfModelName"></div>
+              <div class="sf-result-desc" id="sfModelDesc"></div>
+              <button class="sf-open-btn" id="sfOpenBtn">Open this model →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model list dropdown -->
+      <div class="dropdown-card">
+        <button class="dropdown-trigger" aria-expanded="false" onclick="toggleDropdown(this)">
+          <span class="dropdown-icon">📂</span>
+          <div class="dropdown-label">
+            Browse all models
+            <div class="dropdown-hint">Jump directly to any of the 13 International Business models</div>
+          </div>
+          <span class="dropdown-chevron">▼</span>
+        </button>
+        <div class="dropdown-body">
+          <div class="model-list">
+
+            <div class="model-group-label">Buying or acquiring</div>
+            <div class="model-item free-model" onclick="window.location.href='/business/international/intl_model1.html'">
+              <div class="model-item-icon">✅</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Asset Purchase Analysis</span>
+                <span class="model-item-tagline">Does this capital investment meet our required return?</span>
+              </div>
+              <span class="free-badge">Free</span>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model2.html'">
+              <div class="model-item-icon">⚖️</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Which Option?</span>
+                <span class="model-item-tagline">Which asset option delivers the best return on investment?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model13.html'">
+              <div class="model-item-icon">🔺</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Maximum Purchase Price</span>
+                <span class="model-item-tagline">What is the maximum we should pay for this asset?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+
+            <div class="model-group-label">Replacing an asset</div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model3.html'">
+              <div class="model-item-icon">🔁</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Replace This Asset?</span>
+                <span class="model-item-tagline">Does replacing this asset now make financial sense?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model4.html'">
+              <div class="model-item-icon">🏆</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Which Replacement?</span>
+                <span class="model-item-tagline">Which replacement option gives us the best financial outcome?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model5.html'">
+              <div class="model-item-icon">📅</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Optimal Replacement Year</span>
+                <span class="model-item-tagline">What is the optimal year to replace this asset?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+
+            <div class="model-group-label">Leasing</div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model9.html'">
+              <div class="model-item-icon">📋</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Lease vs Purchase</span>
+                <span class="model-item-tagline">Should we lease or purchase this asset?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model10.html'">
+              <div class="model-item-icon">🏦</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Sale and Leaseback</span>
+                <span class="model-item-tagline">Does selling and leasing back this asset make financial sense?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model11.html'">
+              <div class="model-item-icon">📊</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Implied Cost of Leasing</span>
+                <span class="model-item-tagline">What is this lease actually costing us as a financing rate?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+
+            <div class="model-group-label">Pricing</div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model6.html'">
+              <div class="model-item-icon">📝</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Minimum Lease Payment</span>
+                <span class="model-item-tagline">What is the minimum lease payment that covers our costs?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model7.html'">
+              <div class="model-item-icon">🕐</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Minimum Hourly Rate</span>
+                <span class="model-item-tagline">What is the minimum rate we need to charge per hour?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model8.html'">
+              <div class="model-item-icon">📄</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Minimum Tender Price</span>
+                <span class="model-item-tagline">What is the minimum we should quote on this contract?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+
+            <div class="model-group-label">Valuing an asset</div>
+            <div class="model-item" onclick="window.location.href='/business/international/intl_model12.html'">
+              <div class="model-item-icon">🔻</div>
+              <div class="model-item-text">
+                <span class="model-item-name">Minimum Selling Price</span>
+                <span class="model-item-tagline">What is the minimum we should accept if we sell this asset?</span>
+              </div>
+              <span class="model-item-arrow">›</span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 2: What have you already done? -->
+  <div class="section">
+    <div class="section-head">What have you already done?</div>
+    <div class="history-list">
+      <!-- Sample history rows — in production these come from Supabase model_opens -->
+      <div class="history-item">
+        <div class="history-date-col">
+          <span class="history-date">Dec 5</span>
+          <span class="history-time">3:22 pm</span>
+        </div>
+        <div class="history-icon">✅</div>
+        <div class="history-text">
+          <span class="history-model">Asset Purchase Analysis</span>
+          <span class="history-meta">International Edition</span>
+        </div>
+        <span class="history-arrow">›</span>
+      </div>
+      <div class="history-item">
+        <div class="history-date-col">
+          <span class="history-date">Dec 3</span>
+          <span class="history-time">11:08 am</span>
+        </div>
+        <div class="history-icon">📋</div>
+        <div class="history-text">
+          <span class="history-model">Lease vs Purchase</span>
+          <span class="history-meta">International Edition</span>
+        </div>
+        <span class="history-arrow">›</span>
+      </div>
+      <div class="history-item">
+        <div class="history-date-col">
+          <span class="history-date">Dec 1</span>
+          <span class="history-time">9:47 am</span>
+        </div>
+        <div class="history-icon">🔁</div>
+        <div class="history-text">
+          <span class="history-model">Replace This Asset?</span>
+          <span class="history-meta">International Edition</span>
+        </div>
+        <span class="history-arrow">›</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<footer class="site-footer">
+  <div class="footer-brand">CapPlan</div>
+  <div class="footer-links">
+    <a href="/business/international/">Model index</a>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="mailto:support@capplan.io">Support</a>
+  </div>
+</footer>
+
+<script>
+function toggleDropdown(btn) {
+  var expanded = btn.getAttribute('aria-expanded') === 'true';
+  document.querySelectorAll('.dropdown-trigger').forEach(function(b) {
+    b.setAttribute('aria-expanded', 'false');
+    b.nextElementSibling.classList.remove('open');
+  });
+  if (!expanded) {
+    btn.setAttribute('aria-expanded', 'true');
+    btn.nextElementSibling.classList.add('open');
+  }
+}
+
+var sfData = {
+  buy:     { name: 'Asset Purchase Analysis',   desc: 'Does this capital investment meet our required return?',           url: '/business/international/intl_model1.html' },
+  replace: { name: 'Replace This Asset?',        desc: 'Does replacing this asset now make financial sense?',              url: '/business/international/intl_model3.html' },
+  lease:   { name: 'Lease vs Purchase',          desc: 'Should we lease or purchase this asset?',                          url: '/business/international/intl_model9.html' },
+  price:   { name: 'Minimum Lease Payment',      desc: 'What is the minimum lease payment that covers our costs?',         url: '/business/international/intl_model6.html' },
+  value:   { name: 'Minimum Selling Price',      desc: 'What is the minimum we should accept if we sell this asset?',      url: '/business/international/intl_model12.html' },
+};
+
+function showResult(key) {
+  var d = sfData[key];
+  document.getElementById('sfModelName').textContent = d.name;
+  document.getElementById('sfModelDesc').textContent = d.desc;
+  document.getElementById('sfOpenBtn').onclick = function() { window.location.href = d.url; };
+  document.getElementById('sfResult').classList.add('show');
+}
+</script>

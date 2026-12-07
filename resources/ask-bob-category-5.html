@@ -239,5 +239,17 @@
     item.classList.toggle('open');
   }
 </script>
+<script src="../capplan-auth.js"></script>
+<script>
+(async function() {
+  if (typeof CapPlanAuth === 'undefined') return;
+  try {
+    const suites = await CapPlanAuth.getActiveSuites();
+    if (!suites || suites.length === 0) window.location.replace('/');
+  } catch(e) {
+    console.warn('Ask Bob auth check failed:', e);
+  }
+})();
+</script>
 </body>
 </html>
