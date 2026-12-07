@@ -104,6 +104,27 @@ tr.highlight td{background:var(--green-soft)!important;font-weight:700;color:var
   border-bottom: 2px solid rgba(255,255,255,0.12);
 }
 body.printing>*:not(#main-content){display:none!important}
+
+.sl-group{display:flex;align-items:center;gap:6px;margin-left:20px}
+.sl-btn{display:flex;align-items:center;gap:5px;background:none;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;color:white;cursor:pointer;white-space:nowrap;transition:background .15s}
+.sl-btn:hover{background:rgba(255,255,255,.15)}
+.sl-btn svg{flex-shrink:0;pointer-events:none}
+.sl-help-btn{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:none;color:white;font-size:12px;font-weight:700;cursor:pointer;line-height:1;flex-shrink:0;transition:background .15s}
+.sl-help-btn:hover{background:rgba(255,255,255,.2)}
+.sl-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8a96a6;margin-bottom:4px}
+#save-label-input{width:100%;font-size:13px;padding:6px 8px;border:1px solid #d1d9e0;border-radius:6px;background:#f8f9fa;color:#1a2332;margin-bottom:10px;box-sizing:border-box}
+.sl-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);cursor:default}
+.sl-modal{background:#ffffff;border-radius:12px;padding:24px;width:340px;max-width:90vw;box-shadow:0 4px 6px rgba(0,0,0,.07),0 16px 48px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.08)}
+.sl-modal-title{font-size:15px;font-weight:700;color:#1a2332;margin-bottom:16px}
+.sl-modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.sl-modal-btn{padding:7px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:none}
+.sl-modal-btn.primary{background:var(--green);color:white}
+.sl-modal-btn.secondary{background:#f8f9fa;color:#4a5568;border:1px solid #d1d9e0}
+.sl-help-panel{font-size:13px;color:#2d3748;line-height:1.6}
+.sl-help-panel ul{margin:0;padding:0 0 0 18px}
+.sl-help-panel li{margin-bottom:8px}
+.sl-help-panel li strong{color:#1a2332}
+.sl-help-panel .sl-help-note{margin-top:14px;padding:10px 12px;background:#f0f8f4;border-left:3px solid var(--green);border-radius:0 6px 6px 0;font-size:12px;color:#4a5568}
 </style>
 </head>
 <body>
@@ -111,6 +132,17 @@ body.printing>*:not(#main-content){display:none!important}
   <div class="logo"><div class="logo-mark"><svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,10 7,14 15,4"/></svg></div><div class="logo-text">Cap<span>Plan</span></div><div class="logo-sub">Personal</div></div>
   <div class="module-name">What's the Least I Should Accept?</div>
   <div style="position:relative"><button style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:5px;padding:6px 12px;color:white;font-size:12px;font-weight:600" id="cur-btn" onclick="toggleCur()"><span id="cur-label">$ USD</span> ▾</button><div id="cur-dropdown" style="display:none;position:absolute;right:0;top:110%;background:white;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(15,29,46,.16);min-width:200px;z-index:300;overflow:hidden"></div></div>
+  <div class="sl-group">
+    <button class="sl-help-btn" id="sl-help-btn" title="Save &amp; Load help">?</button>
+    <button class="sl-btn" id="sl-save-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Save
+    </button>
+    <button class="sl-btn" id="sl-load-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Load
+    </button>
+  </div>
 </div>
 <div id="model-banner">What is the minimum price I should accept if I sell this asset?</div>
 <div id="stepper">
@@ -443,8 +475,313 @@ function initChartTooltip(canvasId,data,labelFn){
   },90);
 }
 
-function render(){updateStepper();if(S.page===1)renderPage1();else if(S.page===2&&S.res)renderPage2();var cl=document.getElementById("cur-label");if(cl)cl.textContent=getSym()+" "+S.currency;}
+function render(){updateStepper();if(S.page===1)renderPage1();else if(S.page===2&&S.res)renderPage2();var cl=document.getElementById("cur-label");if(cl)cl.textContent=getSym()+" "+S.currency;autoSave();}
 CapPlanAuth.init('personal12').then(function(hasAccess) {
   if (hasAccess) render();
 });
-</script></body></html>
+
+// ── Save/Load ────────────────────────────────────────────────────────────
+// ── Storage: localStorage primary, IndexedDB secondary ───────────────────
+var IDB_NAME='capplan';
+var IDB_STORE='analyses';
+var IDB_MODEL='PER12';
+var LS_STORE_KEY='capplan_per12_analyses';
+var _idb=null;
+var LS_OK=(function(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return true;}catch(e){return false;}}());var IDB_OK=(location.protocol!=='file:');
+
+function lsGetAll(){
+  if(!LS_OK)return [];
+  try{
+    var obj=JSON.parse(localStorage.getItem(LS_STORE_KEY)||'{}');
+    var rows=[];
+    Object.keys(obj).forEach(function(k){rows.push(obj[k]);});
+    rows.sort(function(a,b){return b.saved>a.saved?1:-1;});
+    return rows;
+  }catch(e){return [];}
+}
+function lsSave(payload){
+  if(!LS_OK)return false;
+  try{
+    var obj=JSON.parse(localStorage.getItem(LS_STORE_KEY)||'{}');
+    obj[payload.label]=payload;
+    localStorage.setItem(LS_STORE_KEY,JSON.stringify(obj));
+    return true;
+  }catch(e){return false;}
+}
+function lsLoad(label){
+  if(!LS_OK)return null;
+  try{
+    var obj=JSON.parse(localStorage.getItem(LS_STORE_KEY)||'{}');
+    return obj[label]||null;
+  }catch(e){return null;}
+}
+function lsDelete(label){
+  if(!LS_OK)return;
+  try{
+    var obj=JSON.parse(localStorage.getItem(LS_STORE_KEY)||'{}');
+    delete obj[label];
+    localStorage.setItem(LS_STORE_KEY,JSON.stringify(obj));
+  }catch(e){}
+}
+function openIDB(cb){
+  if(_idb){return cb(_idb);}
+  var req=indexedDB.open(IDB_NAME,1);
+  req.onupgradeneeded=function(e){
+    var db=e.target.result;
+    if(!db.objectStoreNames.contains(IDB_STORE)){
+      db.createObjectStore(IDB_STORE,{keyPath:'id',autoIncrement:true});
+    }
+  };
+  req.onsuccess=function(e){_idb=e.target.result;cb(_idb);};
+  req.onerror=function(){cb(null);};
+}
+function idbSave(payload,cb){
+  openIDB(function(db){
+    if(!db)return cb&&cb(null);
+    var rtx=db.transaction(IDB_STORE,'readonly');
+    var rreq=rtx.objectStore(IDB_STORE).getAll();
+    rreq.onsuccess=function(){
+      var rows=rreq.result||[];
+      var existing=rows.filter(function(r){return r.model===IDB_MODEL&&r.label===payload.label;});
+      if(existing.length)payload.id=existing[0].id;
+      var wtx=db.transaction(IDB_STORE,'readwrite');
+      var store=wtx.objectStore(IDB_STORE);
+      if(existing.length){store.put(payload);}else{store.add(payload);}
+      wtx.oncomplete=function(){cb&&cb(true);};
+      wtx.onerror=function(){cb&&cb(false);};
+    };
+    rreq.onerror=function(){
+      var wtx=db.transaction(IDB_STORE,'readwrite');
+      wtx.objectStore(IDB_STORE).add(payload);
+      wtx.oncomplete=function(){cb&&cb(true);};
+    };
+  });
+}
+function idbGetAll(cb){
+  openIDB(function(db){
+    if(!db)return cb([]);
+    var tx=db.transaction(IDB_STORE,'readonly');
+    var req=tx.objectStore(IDB_STORE).getAll();
+    req.onsuccess=function(){
+      var all=req.result||[];
+      var rows=all.filter(function(r){return r.model===IDB_MODEL;});
+      rows.sort(function(a,b){return b.saved>a.saved?1:-1;});
+      cb(rows);
+    };
+    req.onerror=function(){cb([]);};
+  });
+}
+function idbDelete(id,label,cb){
+  lsDelete(label);
+  openIDB(function(db){
+    if(!db)return cb&&cb();
+    var tx=db.transaction(IDB_STORE,'readwrite');
+    tx.objectStore(IDB_STORE).delete(id);
+    tx.oncomplete=function(){cb&&cb();};
+  });
+}
+function storeSave(payload,cb){
+  var lsOk=lsSave(payload);
+  idbSave(payload,function(idbOk){cb&&cb(lsOk||idbOk);});
+}
+function storeGetAll(cb){
+  var lsRows=lsGetAll();
+  if(lsRows.length>0){cb(lsRows);}else{idbGetAll(cb);}
+}
+function buildPayload(label){
+  var fields=['currency', 'show_maths', 'show_age_sens', 'show_return_sens', 'bw_val', 'bw_pct', 'cost', 'age', 'benefits', 'coc', 'taxRate'];
+  var st={};fields.forEach(function(k){if(k in S)st[k]=S[k];});
+  return {capplan_version:'1.0',model:IDB_MODEL,saved:new Date().toISOString(),label:label||'Untitled',state:st};
+}
+function applyPayload(p){
+  if(!p||!p.state)return false;
+  Object.keys(p.state).forEach(function(k){if(k in S)S[k]=p.state[k];});
+  S.res=null;S.page=1;
+  return true;
+}
+var AUTO_SAVE_KEY='capplan_per12_autosave';
+function autoSave(){
+  var payload=buildPayload('\u2605 Last session');
+  storeSave(payload,null);
+}
+function getSLModal(){
+  var ov=document.getElementById('sl-modal');
+  if(!ov){ov=document.createElement('div');ov.id='sl-modal';document.body.appendChild(ov);}
+  ov.style.display='flex';ov.className='sl-modal-overlay';
+  return ov;
+}
+function closeSLModal(){
+  var el=document.getElementById('sl-modal');
+  if(el){el.style.display='none';el.innerHTML='';}
+}
+function showSLHelp(){
+  var ov=getSLModal();
+  ov.innerHTML='<div class="sl-modal" style="width:440px">'
+    +'<div class="sl-modal-title">Saving &amp; Loading Your Work</div>'
+    +'<div class="sl-help-panel"><ul>'
+    +'<li><strong>Auto-save:</strong> CapPlan automatically saves your work as you type. If you close the tab by accident, your data will still be there when you reopen it.</li>'
+    +'<li><strong>Save:</strong> Gives your analysis a name so you can find it later.</li>'
+    +'<li><strong>Load:</strong> Opens a list of all your saved analyses. The &#9733; Last session entry is your most recent auto-save.</li>'
+    +'<li><strong>Export file:</strong> Downloads your analysis as a .json file for backup or sharing.</li>'
+    +'<li><strong>Import file:</strong> Loads a .json file previously exported. Available inside the Load dialog.</li>'
+    +'</ul>'
+    +'<div class="sl-help-note">Saved analyses are stored in this browser on this device. Use <strong>Export</strong> to keep a copy outside the browser.</div>'
+    +'</div>'
+    +'<div class="sl-modal-btns"><button class="sl-modal-btn primary" onclick="closeSLModal()">Got it</button></div>'
+    +'</div>';
+}
+function saveAnalysis(){
+  var lbl='';
+  if(LS_OK)try{var ex=JSON.parse(localStorage.getItem(AUTO_SAVE_KEY)||'{}');
+    if(ex.label&&ex.label!=='\u2605 Last session')lbl=ex.label;}catch(e){}
+  var inp=document.getElementById('save-label-input');
+  if(inp){inp.value=lbl;}
+  var m=document.getElementById('sl-save-modal');
+  if(m){m.style.display='flex';}
+  setTimeout(function(){if(inp){inp.focus();inp.select();}},50);
+}
+function confirmSave(){
+  var el=document.getElementById('save-label-input');
+  var label=(el?el.value.trim():'')||'Untitled analysis';
+  var payload=buildPayload(label);
+  storeSave(payload,function(ok){
+    var sm=document.getElementById('sl-save-modal');
+    if(sm)sm.style.display='none';
+    closeSLModal();
+    var btn=document.getElementById('sl-save-btn');
+    if(btn){var orig=btn.innerHTML;
+      btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Saved';
+      setTimeout(function(){btn.innerHTML=orig;},1800);}
+  });
+}
+function exportAnalysis(){
+  var el=document.getElementById('save-label-input');
+  var label=(el?el.value.trim():'')||'CapPlan Analysis';
+  var payload=buildPayload(label);
+  var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;
+  a.download=label.replace(/[^a-z0-9_\- ]/gi,'_').replace(/\s+/g,'_')+'.json';
+  a.click();URL.revokeObjectURL(url);
+  closeSLModal();
+}
+function loadAnalysis(){
+  var ov=getSLModal();
+  if(!IDB_OK){
+    ov.innerHTML='<div class="sl-modal" style="width:400px">'
+      +'<div class="sl-modal-title">Load Analysis</div>'
+      +'<div style="padding:12px 14px;background:rgba(245,158,11,.1);border:1px solid var(--amber);border-radius:8px;font-size:13px;line-height:1.6;margin-bottom:16px">'
+      +'<strong>Saved analyses unavailable.</strong><br>You are opening this file directly from your hard drive. To use Save &amp; Load, serve it over HTTP.</div>'
+      +'<div class="sl-label" style="margin-bottom:6px">Or import a previously exported file</div>'
+      +'<button class="sl-modal-btn primary" style="width:100%" onclick="document.getElementById('sl-file-input').click()">Import file\u2026</button>'
+      +'<div class="sl-modal-btns"><button class="sl-modal-btn secondary" onclick="closeSLModal()">Close</button></div>'
+      +'</div>';
+    return;
+  }
+  ov.innerHTML='<div class="sl-modal" style="width:420px"><div class="sl-modal-title">Load Analysis</div>'
+    +'<div id="sl-list-area"><div style="font-size:13px;color:var(--t2);padding:12px 0">Loading saved analyses\u2026</div></div>'
+    +'<div class="sl-modal-btns" style="margin-top:10px">'
+    +'<button class="sl-modal-btn secondary" onclick="closeSLModal()">Cancel</button>'
+    +'<button class="sl-modal-btn secondary" onclick="document.getElementById('sl-file-input').click()">Import file</button>'
+    +'</div></div>';
+  storeGetAll(function(rows){
+    var area=document.getElementById('sl-list-area');
+    if(!area)return;
+    if(!rows.length){
+      area.innerHTML='<div style="font-size:13px;color:var(--t2);padding:12px 0;text-align:center">No saved analyses yet.<br>Fill in the form and click Save to store one.</div>';
+      return;
+    }
+    var html='<div style="max-height:280px;overflow-y:auto;margin:0 -4px">';
+    rows.forEach(function(row){
+      var d=new Date(row.saved);
+      var dateStr=d.toLocaleDateString(undefined,{month:'short',day:'numeric'})
+        +' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+      var isAuto=row.label==='\u2605 Last session';
+      html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border)">'
+        +'<div style="flex:1;min-width:0">'
+        +'<div style="font-size:13px;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+        +(isAuto?'<span style="color:var(--t3);font-size:11px;margin-right:4px">&#9733;</span>':'')+row.label+'</div>'
+        +'<div style="font-size:11px;color:var(--t3)">'+dateStr+'</div>'
+        +'</div>'
+        +'<button class="sl-modal-btn primary" style="padding:5px 12px;font-size:12px" '
+        +'onclick="loadFromIDB('+row.id+',''+row.label+'')">Load</button>'
+        +'<button class="sl-modal-btn secondary" style="padding:5px 10px;font-size:12px;color:var(--warn)" '
+        +'onclick="deleteFromIDB('+row.id+',''+row.label+'')">&#128465;</button>'
+        +'</div>';
+    });
+    html+='</div>';
+    area.innerHTML=html;
+  });
+}
+function loadFromIDB(id,label){
+  if(label){
+    var p=lsLoad(label);
+    if(p){if(applyPayload(p)){render();closeSLModal();return;}}
+  }
+  if(!id)return;
+  openIDB(function(db){
+    if(!db)return;
+    var tx=db.transaction(IDB_STORE,'readonly');
+    var req=tx.objectStore(IDB_STORE).get(id);
+    req.onsuccess=function(){
+      var p=req.result;
+      if(p&&applyPayload(p)){render();closeSLModal();}
+    };
+  });
+}
+function deleteFromIDB(id,label){
+  idbDelete(id,label,function(){loadAnalysis();});
+}
+function handleFileLoad(event){
+  var file=event.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var p=JSON.parse(e.target.result);
+      if(p.model&&p.model!==IDB_MODEL){
+        alert('This file is from '+p.model+', not PER12. Please load it in the correct model.');return;
+      }
+      if(applyPayload(p)){idbSave(p,null);render();closeSLModal();}
+    }catch(err){alert('Could not read file. Please check it is a valid CapPlan JSON file.');}
+  };
+  reader.readAsText(file);
+  event.target.value='';
+}
+document.addEventListener('DOMContentLoaded',function(){
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(t.id==='sl-save-btn'||t.closest('#sl-save-btn')){saveAnalysis();}
+    else if(t.id==='sl-load-btn'||t.closest('#sl-load-btn')){loadAnalysis();}
+    else if(t.id==='sl-help-btn'||t.closest('#sl-help-btn')){showSLHelp();}
+  });
+  var csb=document.getElementById('sl-confirm-save-btn');
+  var cab=document.getElementById('sl-cancel-save-btn');
+  var exb=document.getElementById('sl-export-btn');
+  if(csb)csb.addEventListener('click',function(e){e.stopPropagation();confirmSave();});
+  if(cab)cab.addEventListener('click',function(e){
+    e.stopPropagation();
+    var sm=document.getElementById('sl-save-modal');
+    if(sm)sm.style.display='none';
+  });
+  if(exb)exb.addEventListener('click',function(e){e.stopPropagation();exportAnalysis();});
+  var smInner=document.querySelector('#sl-save-modal .sl-modal');
+  if(smInner)smInner.addEventListener('click',function(e){e.stopPropagation();});
+  var smOv=document.getElementById('sl-save-modal');
+  if(smOv)smOv.addEventListener('click',function(){smOv.style.display='none';});
+});
+
+</script>
+<div id="sl-save-modal" class="sl-modal-overlay" style="display:none">
+  <div class="sl-modal" style="width:380px">
+    <div class="sl-modal-title">Save Analysis</div>
+    <div class="sl-label">Analysis name</div>
+    <input id="save-label-input" type="text" placeholder="e.g. HVAC replacement analysis">
+    <div style="font-size:12px;color:#4a5568;margin-bottom:14px">Saves to this browser. Use <strong>Export</strong> to download a portable file.</div>
+    <button class="sl-modal-btn primary" style="width:100%;margin-bottom:8px" id="sl-confirm-save-btn">Save</button>
+    <div class="sl-modal-btns">
+      <button class="sl-modal-btn secondary" id="sl-cancel-save-btn">Cancel</button>
+      <button class="sl-modal-btn secondary" style="font-size:11px;color:#8a96a6" id="sl-export-btn">↓ Export to file</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="sl-file-input" accept=".json" style="display:none" onchange="handleFileLoad(event)"></body></html>
