@@ -14,9 +14,8 @@ const CapPlanAuth = (() => {
   const SUPABASE_URL   = 'https://yutfkcrwxlrlmqmabccv.supabase.co';
   const SUPABASE_ANON  = 'sb_publishable_JS7glls1IXZr2f_x2JCTtg_8PAWbF9T';
 
-  // Stripe — TODO: replace YOUR_PORTAL_ID with the customer portal ID from
-  // Stripe Dashboard → Billing → Customer Portal → Copy portal link
-  const STRIPE_PORTAL  = 'https://billing.stripe.com/p/login/YOUR_PORTAL_ID';
+  // Stripe customer portal (test-mode — swap for live portal URL at launch)
+  const STRIPE_PORTAL  = 'https://billing.stripe.com/p/login/test_8x28wR3w0ed3f8hcVedQQ00';
 
   // Suite → Stripe Price ID mapping (test-mode keys — swap for live keys at launch)
   // TODO: add price_PERSONAL_BUNDLE_ANNUAL once the bundle product is created in Stripe
