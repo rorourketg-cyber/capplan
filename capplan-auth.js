@@ -18,12 +18,13 @@ const CapPlanAuth = (() => {
   const STRIPE_PORTAL  = 'https://billing.stripe.com/p/login/test_8x28wR3w0ed3f8hcVedQQ00';
 
   // Suite → Stripe Price ID mapping (test-mode keys — swap for live keys at launch)
-  // TODO: add price_PERSONAL_BUNDLE_ANNUAL once the bundle product is created in Stripe
   const PRICE_IDS = {
-    business_us:     { monthly: 'price_1UL2ltPnu63aqS4gdLs4kz3w', annual: 'price_1UL2nYPnu63aqS4gXOgVpPz3' },
-    business_intl:   { monthly: 'price_1UKhNfPnu63aqS4gZvZ17R2H', annual: 'price_1UKhSRPnu63aqS4g6qEq3TzI' },
-    personal:        { monthly: 'price_1UKhUGPnu63aqS4gHy7YIjBj', annual: 'price_1UKhWDPnu63aqS4gukWsbyY4' },
-    personal_bundle: { annual:  'price_1UkQpfPnu63aqS4g1JCxW7iR' },
+    business_us:       { monthly: 'price_1UL2ltPnu63aqS4gdLs4kz3w', annual: 'price_1UL2nYPnu63aqS4gXOgVpPz3' },
+    business_intl:     { monthly: 'price_1UKhNfPnu63aqS4gZvZ17R2H', annual: 'price_1UKhSRPnu63aqS4g6qEq3TzI' },
+    personal:          { monthly: 'price_1UKhUGPnu63aqS4gHy7YIjBj', annual: 'price_1UKhWDPnu63aqS4gukWsbyY4' },
+    personal_trial:    { annual:  'price_1UkQpfPnu63aqS4g1JCxW7iR' },
+    business_trial:    { annual:  'price_1UkUK7Pnu63aqS4gG2GiY1YV' },
+    personal_bundle:   { annual:  'price_1UkUQkPnu63aqS4g1VkFZRuE' },
   };
 
   // ── Auth0 helpers ──────────────────────────────────────────────────────────
