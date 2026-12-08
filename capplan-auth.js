@@ -14,15 +14,17 @@ const CapPlanAuth = (() => {
   const SUPABASE_URL   = 'https://yutfkcrwxlrlmqmabccv.supabase.co';
   const SUPABASE_ANON  = 'sb_publishable_JS7glls1IXZr2f_x2JCTtg_8PAWbF9T';
 
-  // Stripe — fill in at deploy
+  // Stripe — TODO: replace YOUR_PORTAL_ID with the customer portal ID from
+  // Stripe Dashboard → Billing → Customer Portal → Copy portal link
   const STRIPE_PORTAL  = 'https://billing.stripe.com/p/login/YOUR_PORTAL_ID';
 
-  // Suite → Stripe Price ID mapping (fill in from Stripe dashboard)
+  // Suite → Stripe Price ID mapping (test-mode keys — swap for live keys at launch)
+  // TODO: add price_PERSONAL_BUNDLE_ANNUAL once the bundle product is created in Stripe
   const PRICE_IDS = {
-    business_us:     { monthly: 'price_BUSINESS_US_MONTHLY',   annual: 'price_BUSINESS_US_ANNUAL'   },
-    business_intl:   { monthly: 'price_BUSINESS_INTL_MONTHLY', annual: 'price_BUSINESS_INTL_ANNUAL' },
-    personal:        { monthly: 'price_PERSONAL_MONTHLY',      annual: 'price_PERSONAL_ANNUAL'      },
-    personal_bundle: { annual:  'price_PERSONAL_BUNDLE_ANNUAL' },
+    business_us:     { monthly: 'price_1UL2ltPnu63aqS4gdLs4kz3w', annual: 'price_1UL2nYPnu63aqS4gXOgVpPz3' },
+    business_intl:   { monthly: 'price_1UKhNfPnu63aqS4gZvZ17R2H', annual: 'price_1UKhSRPnu63aqS4g6qEq3TzI' },
+    personal:        { monthly: 'price_1UKhUGPnu63aqS4gHy7YIjBj', annual: 'price_1UKhWDPnu63aqS4gukWsbyY4' },
+    personal_bundle: { annual:  'price_PERSONAL_BUNDLE_ANNUAL' },  // TODO: fill in
   };
 
   // ── Auth0 helpers ──────────────────────────────────────────────────────────
