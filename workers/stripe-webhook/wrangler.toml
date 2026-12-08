@@ -1,0 +1,15 @@
+name = "capplan-stripe-webhook"
+main = "index.js"
+compatibility_date = "2024-01-01"
+
+# Routes this Worker on your Cloudflare-proxied domain
+# capplan.online must be on Cloudflare (orange-cloud) for this to work
+[[routes]]
+pattern = "capplan.online/api/stripe/webhook"
+zone_name = "capplan.online"
+
+# Secrets — do NOT put real values here; set them with:
+#   wrangler secret put STRIPE_WEBHOOK_SECRET
+#   wrangler secret put STRIPE_SECRET_KEY
+#   wrangler secret put SUPABASE_URL
+#   wrangler secret put SUPABASE_SERVICE_KEY
