@@ -114,6 +114,9 @@ const CapPlanAuth = (() => {
     const clean = window.location.pathname;
     window.history.replaceState({}, '', clean);
 
+    // Finish whatever the visitor chose before signing up (start trial / checkout)
+    await _runPending();
+
     return tokens;
   }
 
@@ -131,6 +134,35 @@ const CapPlanAuth = (() => {
       const payload = token.split('.')[1];
       return JSON.parse(atob(payload.replace(/-/g,'+').replace(/_/g,'/')));
     } catch(e) { return null; }
+  }
+
+  // ── Plan chosen before sign-up ─────────────────────────────────────────────
+  // Auth0 sign-up is a full-page redirect, so the plan the visitor picked is kept
+  // in sessionStorage and acted on when they come back to /account/.
+
+  const PENDING_KEY = 'cp_pending_plan';
+
+  function _setPending(plan) {
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(plan)); } catch(e) {}
+  }
+
+  function _takePending() {
+    try {
+      const raw = sessionStorage.getItem(PENDING_KEY);
+      sessionStorage.removeItem(PENDING_KEY);   // clear first so a failure can never loop
+      return raw ? JSON.parse(raw) : null;
+    } catch(e) { return null; }
+  }
+
+  async function _runPending() {
+    const plan = _takePending();
+    if (!plan || !plan.suiteId) return;
+    try {
+      if (plan.billing) await startCheckout(plan.suiteId, plan.billing);  // redirects to Stripe
+      else              await startTrial(plan.suiteId);
+    } catch (err) {
+      console.error('Could not complete sign-up step:', err.message);
+    }
   }
 
   // ── Post-login routing ─────────────────────────────────────────────────────
@@ -171,20 +203,17 @@ const CapPlanAuth = (() => {
   // ── Subscriber state ───────────────────────────────────────────────────────
 
   /**
-   * Fetch raw subscription rows for a user from Supabase.
+   * Fetch the signed-in user's subscription rows (via the capplan-email-scheduler Worker).
    * @private
    */
-  async function _fetchSubscriptions(userId) {
-    const resp = await fetch(
-      `${SUPABASE_URL}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(userId)}`,
-      {
-        headers: {
-          'apikey':        SUPABASE_ANON,
-          'Authorization': `Bearer ${SUPABASE_ANON}`,
-          'Accept':        'application/json',
-        },
-      }
-    );
+  async function _fetchSubscriptions() {
+    const idToken = getIdToken();
+    if (!idToken) throw new Error('Not signed in');
+    // Browsers cannot read Supabase directly (row level security); the Worker
+    // verifies the ID token and returns only this user's rows.
+    const resp = await fetch('/api/subscriptions', {
+      headers: { 'Authorization': `Bearer ${idToken}`, 'Accept': 'application/json' },
+    });
     if (!resp.ok) throw new Error('Could not fetch subscriptions');
     return resp.json();
   }
@@ -292,10 +321,14 @@ const CapPlanAuth = (() => {
    * Called after the user has authenticated.
    *
    * @param {string} suiteId  'business' | 'business_us' | 'business_intl' | 'personal'
+   * @param {string} email    Optional, pre-fills Auth0 sign-up when the visitor is not signed in yet.
    */
-  async function startTrial(suiteId) {
+  async function startTrial(suiteId, email = '') {
     const idToken = getIdToken();
-    if (!idToken) return login();
+    if (!idToken) {
+      _setPending({ suiteId });
+      return signUp(email);   // returns to /account/, where handleCallback finishes the job
+    }
 
     const resp = await fetch('/api/email/welcome', {
       method: 'POST',
@@ -314,11 +347,15 @@ const CapPlanAuth = (() => {
    * Your Cloudflare Worker (capplan-api) creates the Checkout Session
    * and returns the URL.
    */
-  async function startCheckout(suiteId, billing) {
+  async function startCheckout(suiteId, billing, email = '') {
     const priceId = PRICE_IDS[suiteId]?.[billing];
     if (!priceId) throw new Error('Unknown suite/billing combination');
 
     const idToken = getIdToken();
+    if (!idToken) {
+      _setPending({ suiteId, billing });
+      return signUp(email);
+    }
     const resp = await fetch('/api/create-checkout-session', {
       method: 'POST',
       headers: {

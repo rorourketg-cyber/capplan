@@ -8,6 +8,8 @@
  *   POST /api/email/welcome      Start a free trial for the signed-in user and send the Day 0 email.
  *                                Requires an Auth0 ID token (Authorization: Bearer ...). The user id and
  *                                email come from the verified token, never from the request body.
+ *   GET  /api/subscriptions      The signed-in user's own subscription rows (safe fields only). Browsers can no
+ *                                longer read Supabase directly (row level security), so account pages use this.
  *   GET  /api/email/unsubscribe  Shows a confirm page (so mail scanners that pre-fetch links don't unsubscribe anyone).
  *   POST /api/email/unsubscribe  Performs the unsubscribe (also used by the one-click List-Unsubscribe header).
  *
@@ -69,6 +71,9 @@ export default {
     if (url.pathname === '/api/email/welcome' && request.method === 'POST') {
       return handleWelcome(request, env);
     }
+    if (url.pathname === '/api/subscriptions' && request.method === 'GET') {
+      return handleListSubscriptions(request, env);
+    }
     if (url.pathname === '/api/email/unsubscribe' &&
         (request.method === 'GET' || request.method === 'POST')) {
       return handleUnsubscribe(request, env, url);
@@ -102,16 +107,35 @@ export default {
 
 // ── Start trial + Day 0 welcome ───────────────────────────────────────────────
 
-async function handleWelcome(request, env) {
+// Returns verified Auth0 ID-token claims for the request, or null.
+async function authenticate(request, env) {
   const auth  = request.headers.get('Authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-
-  let claims = null;
+  if (!token) return null;
   try {
-    claims = token ? await verifyIdToken(env, token) : null;
+    return await verifyIdToken(env, token);
   } catch (err) {
     console.error('Token verification error:', err.message);
+    return null;
   }
+}
+
+async function handleListSubscriptions(request, env) {
+  const claims = await authenticate(request, env);
+  if (!claims || !claims.sub) return json({ error: 'Unauthorized' }, 401);
+
+  // Only what the account pages need. Never email, unsubscribe_token or Stripe ids.
+  const resp = await supa(env, 'GET',
+    `subscriptions?user_id=eq.${encodeURIComponent(claims.sub)}`
+    + `&select=suite,state,trial_started_at,trial_ends_at,stripe_price_id,current_period_end`);
+  return new Response(await resp.text(), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+async function handleWelcome(request, env) {
+  const claims = await authenticate(request, env);
   if (!claims || !claims.sub || !claims.email) {
     return json({ error: 'Unauthorized' }, 401);
   }

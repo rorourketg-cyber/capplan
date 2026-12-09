@@ -401,11 +401,11 @@ document.getElementById('signupForm').addEventListener('submit', async function(
     }
 
     if (typeof CapPlanAuth !== 'undefined') {
-      await CapPlanAuth.signUp(email, password);
+      // Sends the visitor to Auth0 sign-up, then back to /account/ where the trial/checkout starts
       if (_pendingBilling) {
-        await CapPlanAuth.startCheckout('personal', _pendingBilling);
+        await CapPlanAuth.startCheckout('personal', _pendingBilling, email);
       } else {
-        await CapPlanAuth.startTrial('personal');
+        await CapPlanAuth.startTrial('personal', email);
       }
     }
     window.location.href = 'personal/index.html';

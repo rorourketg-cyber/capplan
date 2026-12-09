@@ -13,3 +13,7 @@ crons = ["0 8 * * *"]
 [[routes]]
 pattern = "capplan.online/api/email/*"
 zone_name = "capplan.online"
+
+[[routes]]
+pattern = "capplan.online/api/subscriptions"
+zone_name = "capplan.online"

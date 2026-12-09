@@ -564,12 +564,11 @@ document.getElementById('signupForm').addEventListener('submit', async function(
     }
 
     if (typeof CapPlanAuth !== 'undefined') {
+      // Sends the visitor to Auth0 sign-up, then back to /account/ where the trial/checkout starts
       if (_pendingBilling) {
-        await CapPlanAuth.signUp(email, password);
-        await CapPlanAuth.startCheckout(_pendingSuiteId, _pendingBilling);
+        await CapPlanAuth.startCheckout(_pendingSuiteId, _pendingBilling, email);
       } else {
-        await CapPlanAuth.signUp(email, password);
-        await CapPlanAuth.startTrial(_pendingSuiteId);
+        await CapPlanAuth.startTrial(_pendingSuiteId, email);
       }
     }
     window.location.href = SUITE_REDIRECTS[_pendingSuiteId] || 'business/index.html';
