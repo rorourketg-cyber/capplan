@@ -54,7 +54,7 @@ The Worker reads and writes to a `subscriptions` table with these columns:
 | suite              | text      | 'business' or 'personal'           |
 | state              | text      | trial_active / paid_monthly / etc  |
 | stripe_customer_id | text      |                                    |
-| stripe_sub_id      | text      | Used to look up rows on renewal    |
+| stripe_subscription_id | text      | Used to look up rows on renewal    |
 | stripe_price_id    | text      |                                    |
 | trial_started_at   | timestampz|                                    |
 | trial_ends_at      | timestampz|                                    |

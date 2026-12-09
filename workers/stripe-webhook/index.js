@@ -94,7 +94,7 @@ async function handleCheckoutCompleted(session, env) {
     suite,
     state:              mapStripeStatus(sub.status, priceId),
     stripe_customer_id: session.customer,
-    stripe_sub_id:      session.subscription,
+    stripe_subscription_id: session.subscription,
     stripe_price_id:    priceId,
     current_period_end: periodEnd,
   });
@@ -117,7 +117,7 @@ async function handleSubscriptionUpsert(sub, env) {
     suite,
     state:              mapStripeStatus(sub.status, priceId),
     stripe_customer_id: sub.customer,
-    stripe_sub_id:      sub.id,
+    stripe_subscription_id: sub.id,
     stripe_price_id:    priceId,
     current_period_end: periodEnd,
   });
@@ -249,7 +249,7 @@ async function supabaseUpdate(env, userId, suite, fields) {
 
 async function supabaseLookupBySubId(env, stripeSubId) {
   const url = `${env.SUPABASE_URL}/rest/v1/subscriptions`
-    + `?stripe_sub_id=eq.${encodeURIComponent(stripeSubId)}&limit=1`;
+    + `?stripe_subscription_id=eq.${encodeURIComponent(stripeSubId)}&limit=1`;
   const resp = await fetch(url, {
     headers: {
       'apikey':        env.SUPABASE_SERVICE_KEY,

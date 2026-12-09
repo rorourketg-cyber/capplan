@@ -286,35 +286,27 @@ const CapPlanAuth = (() => {
 
   /**
    * Start a free trial for the given suite.
-   * Creates a Supabase subscription row (status: trialing).
+   * Calls the capplan-email-scheduler Worker, which verifies the Auth0 ID token,
+   * creates the subscriptions row (service key — the browser cannot write to
+   * Supabase), and sends the Day 0 welcome email. Safe to call more than once.
    * Called after the user has authenticated.
+   *
+   * @param {string} suiteId  'business' | 'business_us' | 'business_intl' | 'personal'
    */
   async function startTrial(suiteId) {
     const idToken = getIdToken();
     if (!idToken) return login();
 
-    const claims = decodeJWT(idToken);
-    const userId = claims?.sub;
-    const now    = new Date();
-    const ends   = new Date(now.getTime() + 14 * 86400000);
-
-    // Upsert the trial row into the subscriptions table
-    await fetch(`${SUPABASE_URL}/rest/v1/subscriptions`, {
+    const resp = await fetch('/api/email/welcome', {
       method: 'POST',
       headers: {
-        'apikey':        SUPABASE_ANON,
-        'Authorization': `Bearer ${SUPABASE_ANON}`,
         'Content-Type':  'application/json',
-        'Prefer':        'resolution=merge-duplicates,return=minimal',
+        'Authorization': `Bearer ${idToken}`,
       },
-      body: JSON.stringify({
-        user_id:          userId,
-        suite:            suiteId,          // 'business' | 'personal'
-        state:            'trial_active',
-        trial_started_at: now.toISOString(),
-        trial_ends_at:    ends.toISOString(),
-      }),
+      body: JSON.stringify({ suite: suiteId }),
     });
+    if (!resp.ok) throw new Error('Could not start your trial. Please try again.');
+    return resp.json();
   }
 
   /**
