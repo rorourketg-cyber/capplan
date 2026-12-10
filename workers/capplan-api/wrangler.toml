@@ -1,0 +1,30 @@
+name = "capplan-api"
+main = "index.js"
+compatibility_date = "2024-01-01"
+
+[vars]
+# Keep "false" until the trial and bundle prices are confirmed to renew correctly in Stripe.
+ENABLE_OFFERS = "false"
+
+# Exact routes only, so this Worker never intercepts /api/verify-recaptcha (a Pages Function),
+# /api/subscriptions or /api/email/* (the email scheduler).
+[[routes]]
+pattern = "capplan.online/api/create-checkout-session"
+zone_name = "capplan.online"
+
+[[routes]]
+pattern = "capplan.online/api/delete-account"
+zone_name = "capplan.online"
+
+[[routes]]
+pattern = "capplan.online/api/stripe/webhook"
+zone_name = "capplan.online"
+
+# Secrets (never put values here):
+#   wrangler secret put STRIPE_SECRET_KEY
+#   wrangler secret put STRIPE_WEBHOOK_SECRET
+#   wrangler secret put SUPABASE_URL
+#   wrangler secret put SUPABASE_SERVICE_KEY
+# Optional, to also delete the Auth0 login on account deletion:
+#   wrangler secret put AUTH0_MGMT_CLIENT_ID
+#   wrangler secret put AUTH0_MGMT_CLIENT_SECRET

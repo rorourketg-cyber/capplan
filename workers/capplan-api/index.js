@@ -1,0 +1,408 @@
+/**
+ * CapPlan API Worker  (replaces the old capplan-api)
+ *
+ * Routes (all on capplan.online):
+ *   POST /api/create-checkout-session   Start a Stripe Checkout for the signed-in user.
+ *   POST /api/delete-account            Delete the signed-in user's data and cancel their subscriptions.
+ *   POST /api/stripe/webhook            Stripe events -> the Supabase `subscriptions` table.
+ *
+ * The browser sends an Auth0 ID token (Authorization: Bearer ...). The user id and email come from the
+ * VERIFIED token only, never from the request body. The browser only chooses WHICH price; the Worker
+ * checks that price against the allow-list below and enforces who may buy it.
+ *
+ * Worker secrets (wrangler secret put <NAME>):
+ *   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY
+ *   Optional, for deleting the Auth0 login as well:  AUTH0_MGMT_CLIENT_ID, AUTH0_MGMT_CLIENT_SECRET
+ * Worker vars (wrangler.toml):
+ *   ENABLE_OFFERS   "true" turns on the trial-subscriber and bundle prices. Leave "false" until the
+ *                   first-year-then-renews-at-regular-price setup in Stripe has been confirmed.
+ *   AUTH0_DOMAIN, AUTH0_CLIENT_ID   (optional; defaults below)
+ */
+
+const DEFAULT_AUTH0_DOMAIN    = 'dev-yb8xjb6sdu2b1d4p.us.auth0.com';
+const DEFAULT_AUTH0_CLIENT_ID = 'DgM11QuXfGqRVBLMeBdiw6iRVvZrDBAv';
+const SITE = 'https://capplan.online';
+
+// Price allow-list. `key` is the id the site's PRICE_IDS table uses (capplan-auth.js).
+// `suite` is what the subscriptions table stores. Price ids are identifiers, not secrets.
+const PRICES = {
+  'price_1UL2ltPnu63aqS4gdLs4kz3w': { key: 'business_us',     suite: 'business', period: 'monthly' },
+  'price_1UL2nYPnu63aqS4gXOgVpPz3': { key: 'business_us',     suite: 'business', period: 'annual'  },
+  'price_1UKhNfPnu63aqS4gZvZ17R2H': { key: 'business_intl',   suite: 'business', period: 'monthly' },
+  'price_1UKhSRPnu63aqS4g6qEq3TzI': { key: 'business_intl',   suite: 'business', period: 'annual'  },
+  'price_1UKhUGPnu63aqS4gHy7YIjBj': { key: 'personal',        suite: 'personal', period: 'monthly' },
+  'price_1UKhWDPnu63aqS4gukWsbyY4': { key: 'personal',        suite: 'personal', period: 'annual'  },
+  'price_1UkUK7Pnu63aqS4gG2GiY1YV': { key: 'business_trial',  suite: 'business', period: 'annual', offer: 'trial'  },
+  'price_1UkQpfPnu63aqS4g1JCxW7iR': { key: 'personal_trial',  suite: 'personal', period: 'annual', offer: 'trial'  },
+  'price_1UkUQkPnu63aqS4g1VkFZRuE': { key: 'personal_bundle', suite: 'personal', period: 'annual', offer: 'bundle' },
+};
+
+const TRIAL_STATES = ['trial_active', 'trial_expiring'];
+const PAID_STATES  = ['paid_monthly', 'paid_annual', 'paid_cancelled'];
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    try {
+      if (pathname === '/api/stripe/webhook')          return await handleWebhook(request, env);
+      if (pathname === '/api/create-checkout-session') return await handleCheckout(request, env);
+      if (pathname === '/api/delete-account')          return await handleDeleteAccount(request, env);
+      return json({ error: 'Not found' }, 404);
+    } catch (err) {
+      console.error('Unhandled error on', pathname, err && err.stack || err);
+      return json({ error: 'Something went wrong. Please try again.' }, 500);
+    }
+  },
+};
+
+// ── Checkout ──────────────────────────────────────────────────────────────────
+
+async function handleCheckout(request, env) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const claims = await authenticate(request, env);
+  if (!claims) return json({ error: 'Please sign in again.' }, 401);
+
+  let body;
+  try { body = await request.json(); } catch { return json({ error: 'Bad request' }, 400); }
+  const { priceId, suiteId } = body || {};
+
+  const info = PRICES[priceId];
+  if (!info || info.key !== suiteId) return json({ error: 'Unknown plan.' }, 400);
+  if (info.offer && env.ENABLE_OFFERS !== 'true') {
+    return json({ error: 'This offer is not available yet.' }, 400);
+  }
+
+  const userId = claims.sub;
+  const rows = await getRows(env, userId);
+  const mine = rows.find(r => r.suite === info.suite);
+
+  if (mine && ['paid_monthly', 'paid_annual'].includes(mine.state)) {
+    return json({ error: 'You already have an active subscription. Manage it from your account page.' }, 409);
+  }
+  if (info.offer === 'trial' && !(mine && TRIAL_STATES.includes(mine.state))) {
+    return json({ error: 'This price is only available during a free trial.' }, 403);
+  }
+  if (info.offer === 'bundle' && !rows.some(r => r.suite === 'business' && PAID_STATES.includes(r.state))) {
+    return json({ error: 'This offer is for Business subscribers.' }, 403);
+  }
+
+  // Reuse the Stripe customer if we already have one for this user.
+  let customerId = (rows.find(r => r.stripe_customer_id) || {}).stripe_customer_id;
+  if (!customerId) {
+    const customer = await stripe(env, 'POST', '/customers', {
+      ...(claims.email ? { email: claims.email } : {}),
+      'metadata[auth0_user_id]': userId,
+    });
+    customerId = customer.id;
+    if (rows.length) {
+      await supa(env, 'PATCH', `subscriptions?user_id=eq.${enc(userId)}`,
+        { Prefer: 'return=minimal' }, { stripe_customer_id: customerId });
+    }
+  }
+
+  const session = await stripe(env, 'POST', '/checkout/sessions', {
+    mode: 'subscription',
+    customer: customerId,
+    client_reference_id: userId,
+    'line_items[0][price]': priceId,
+    'line_items[0][quantity]': 1,
+    'metadata[auth0_user_id]': userId,
+    'metadata[suite]': info.suite,
+    'subscription_data[metadata][auth0_user_id]': userId,
+    'subscription_data[metadata][suite]': info.suite,
+    allow_promotion_codes: 'true',
+    success_url: `${SITE}/account/?checkout=success&suite=${info.suite}`,
+    cancel_url:  `${SITE}/${info.suite}-editions.html`,
+  });
+  return json({ url: session.url });
+}
+
+// ── Delete account ────────────────────────────────────────────────────────────
+
+async function handleDeleteAccount(request, env) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const claims = await authenticate(request, env);
+  if (!claims) return json({ error: 'Please sign in again.' }, 401);
+  const userId = claims.sub;
+
+  // 1. Stop billing first. If this fails, nothing has been deleted yet and the user can retry.
+  const rows = await getRows(env, userId);
+  for (const sid of new Set(rows.map(r => r.stripe_subscription_id).filter(Boolean))) {
+    const resp = await fetch(`https://api.stripe.com/v1/subscriptions/${enc(sid)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+    });
+    // 404 = already gone. Cancelling an already-cancelled subscription is fine.
+    if (!resp.ok && resp.status !== 404) {
+      console.error('Stripe cancel failed', resp.status, await resp.text());
+      return json({ error: 'Could not cancel your subscription. Nothing was deleted. Please try again.' }, 502);
+    }
+  }
+
+  // 2. Delete our records. (Stripe keeps its own payment records for tax purposes.)
+  await supa(env, 'DELETE', `subscriptions?user_id=eq.${enc(userId)}`, { Prefer: 'return=minimal' });
+
+  // 3. Delete the login itself, if the Auth0 management credentials have been set up.
+  let auth0Deleted = false;
+  if (env.AUTH0_MGMT_CLIENT_ID && env.AUTH0_MGMT_CLIENT_SECRET) {
+    try { auth0Deleted = await deleteAuth0User(env, userId); }
+    catch (err) { console.error('Auth0 delete failed', err.message); }
+  }
+  return json({ ok: true, auth0_deleted: auth0Deleted });
+}
+
+async function deleteAuth0User(env, userId) {
+  const domain = env.AUTH0_DOMAIN || DEFAULT_AUTH0_DOMAIN;
+  const tokenResp = await fetch(`https://${domain}/oauth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      grant_type: 'client_credentials',
+      client_id: env.AUTH0_MGMT_CLIENT_ID,
+      client_secret: env.AUTH0_MGMT_CLIENT_SECRET,
+      audience: `https://${domain}/api/v2/`,
+    }),
+  });
+  if (!tokenResp.ok) throw new Error(`management token ${tokenResp.status}`);
+  const { access_token } = await tokenResp.json();
+  const del = await fetch(`https://${domain}/api/v2/users/${enc(userId)}`, {
+    method: 'DELETE', headers: { Authorization: `Bearer ${access_token}` },
+  });
+  return del.ok || del.status === 404;
+}
+
+// ── Stripe webhook ────────────────────────────────────────────────────────────
+
+async function handleWebhook(request, env) {
+  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+  const sigHeader = request.headers.get('stripe-signature');
+  if (!sigHeader) return new Response('Missing stripe-signature', { status: 400 });
+
+  const payload = await request.text();
+  if (!(await signatureValid(payload, sigHeader, env.STRIPE_WEBHOOK_SECRET))) {
+    return new Response('Invalid signature', { status: 400 });
+  }
+  const event = JSON.parse(payload);
+  const obj = event.data.object;
+
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        if (obj.mode !== 'subscription' || !obj.subscription) break;
+        const sub = await stripe(env, 'GET', `/subscriptions/${enc(obj.subscription)}`);
+        await syncSubscription(env, sub, {
+          userId: obj.metadata && obj.metadata.auth0_user_id,
+          suite:  obj.metadata && obj.metadata.suite,
+          email:  obj.customer_details && obj.customer_details.email,
+        });
+        break;
+      }
+      case 'customer.subscription.created':
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted':
+        await syncSubscription(env, obj, {});
+        break;
+      case 'invoice.payment_succeeded':
+      case 'invoice.payment_failed': {
+        // Newer Stripe API versions move the subscription id under `parent`.
+        const sid = obj.subscription
+          || (obj.parent && obj.parent.subscription_details && obj.parent.subscription_details.subscription);
+        if (!sid) break;
+        const sub = await stripe(env, 'GET', `/subscriptions/${enc(sid)}`);
+        await syncSubscription(env, sub, {});
+        break;
+      }
+      default:
+        break; // events we don't use
+    }
+  } catch (err) {
+    // A 5xx makes Stripe retry and shows the failure in the Stripe dashboard.
+    console.error('Webhook failed', event.type, event.id, err.message);
+    return new Response('Processing error', { status: 500 });
+  }
+  return new Response(JSON.stringify({ received: true }), {
+    status: 200, headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+// Write the subscription's current state to Supabase. Safe to run repeatedly, in any order.
+async function syncSubscription(env, sub, hint) {
+  const priceId = sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].price
+    && sub.items.data[0].price.id;
+  const info = PRICES[priceId];
+  if (!info) throw new Error(`Unknown price ${priceId} on subscription ${sub.id}`);
+
+  let userId = (sub.metadata && sub.metadata.auth0_user_id) || hint.userId;
+  if (!userId) {
+    const customer = await stripe(env, 'GET', `/customers/${enc(sub.customer)}`);
+    userId = customer.metadata && customer.metadata.auth0_user_id;
+  }
+  if (!userId) {
+    console.warn('Subscription has no known owner; skipped', sub.id);
+    return;
+  }
+
+  const state = stateFor(sub, info);
+  if (!state) return; // e.g. 'incomplete': nothing to record yet
+
+  const periodEndSec = sub.current_period_end
+    ?? (sub.items.data[0] && sub.items.data[0].current_period_end);
+
+  const row = {
+    user_id: userId,
+    suite: info.suite,
+    state,
+    stripe_customer_id: sub.customer,
+    stripe_subscription_id: sub.id,
+    stripe_price_id: priceId,
+    current_period_end: periodEndSec ? new Date(periodEndSec * 1000).toISOString() : null,
+  };
+  if (hint.email) row.email = hint.email;
+
+  await supa(env, 'POST', 'subscriptions?on_conflict=user_id,suite',
+    { Prefer: 'resolution=merge-duplicates,return=minimal' }, row);
+}
+
+function stateFor(sub, info) {
+  switch (sub.status) {
+    case 'active':
+      if (sub.cancel_at_period_end || sub.cancel_at) return 'paid_cancelled'; // still has access until the period ends
+      return info.period === 'monthly' ? 'paid_monthly' : 'paid_annual';
+    case 'trialing':
+      return 'trial_active';
+    case 'past_due':
+    case 'unpaid':
+    case 'canceled':
+    case 'incomplete_expired':
+      return 'paid_lapsed';
+    default:
+      return null;
+  }
+}
+
+async function signatureValid(payload, header, secret) {
+  if (!secret) return false;
+  let t = null; const v1 = [];
+  for (const part of header.split(',')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    const k = part.slice(0, i), v = part.slice(i + 1);
+    if (k === 't') t = v; else if (k === 'v1') v1.push(v);
+  }
+  if (!t || !v1.length) return false;
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${t}.${payload}`)));
+  const expected = Array.from(mac).map(b => b.toString(16).padStart(2, '0')).join('');
+  return v1.some(sig => timingSafeEqual(sig, expected));
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// ── Supabase / Stripe helpers ─────────────────────────────────────────────────
+
+async function getRows(env, userId) {
+  const resp = await supa(env, 'GET',
+    `subscriptions?user_id=eq.${enc(userId)}&select=suite,state,stripe_customer_id,stripe_subscription_id`);
+  return resp.json();
+}
+
+async function supa(env, method, path, extraHeaders = {}, body) {
+  const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: env.SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`,
+      'Content-Type': 'application/json',
+      ...extraHeaders,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!resp.ok) throw new Error(`Supabase ${method} ${path.split('?')[0]} failed ${resp.status}: ${await resp.text()}`);
+  return resp;
+}
+
+async function stripe(env, method, path, params) {
+  const resp = await fetch(`https://api.stripe.com/v1${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      ...(params ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+    },
+    body: params ? new URLSearchParams(params).toString() : undefined,
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(`Stripe ${method} ${path} failed ${resp.status}: ${data.error && data.error.message}`);
+  return data;
+}
+
+// ── Auth0 ID-token verification (RS256, checked against Auth0's published keys) ──
+
+async function authenticate(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  try { return await verifyIdToken(env, auth.slice(7)); } catch (err) { console.error('Token check failed', err.message); return null; }
+}
+
+let jwksCache = { keys: null, at: 0 };
+
+async function getJwks(domain) {
+  if (jwksCache.keys && Date.now() - jwksCache.at < 3600000) return jwksCache.keys;
+  const resp = await fetch(`https://${domain}/.well-known/jwks.json`);
+  if (!resp.ok) throw new Error(`JWKS fetch failed ${resp.status}`);
+  const { keys } = await resp.json();
+  jwksCache = { keys, at: Date.now() };
+  return keys;
+}
+
+function b64urlToBytes(s) {
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+
+async function verifyIdToken(env, token) {
+  const domain   = env.AUTH0_DOMAIN    || DEFAULT_AUTH0_DOMAIN;
+  const clientId = env.AUTH0_CLIENT_ID || DEFAULT_AUTH0_CLIENT_ID;
+
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  const dec = new TextDecoder();
+  const header = JSON.parse(dec.decode(b64urlToBytes(parts[0])));
+  if (header.alg !== 'RS256') return null;
+
+  const jwk = (await getJwks(domain)).find(k => k.kid === header.kid);
+  if (!jwk) return null;
+
+  const key = await crypto.subtle.importKey(
+    'jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const valid = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5', key, b64urlToBytes(parts[2]),
+    new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  if (!valid) return null;
+
+  const claims = JSON.parse(dec.decode(b64urlToBytes(parts[1])));
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!claims.exp || claims.exp < nowSec) return null;
+  if (claims.iss !== `https://${domain}/`) return null;
+  const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  if (!aud.includes(clientId)) return null;
+  if (!claims.sub) return null;
+  return claims;
+}
+
+// ── Utility ───────────────────────────────────────────────────────────────────
+
+const enc = encodeURIComponent;
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+}

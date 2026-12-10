@@ -27,6 +27,16 @@ const CapPlanAuth = (() => {
     personal_bundle:   { annual:  'price_1UkUQkPnu63aqS4g1VkFZRuE' },
   };
 
+  // Which billing period a Stripe price id is. (Real price ids never contain the word "monthly".)
+  function _billingFor(priceId) {
+    if (!priceId) return null;
+    for (const prices of Object.values(PRICE_IDS)) {
+      if (prices.monthly === priceId) return 'monthly';
+      if (prices.annual  === priceId) return 'annual';
+    }
+    return null;
+  }
+
   // ── Auth0 helpers ──────────────────────────────────────────────────────────
 
   /**
@@ -267,9 +277,7 @@ const CapPlanAuth = (() => {
       state,
       email,
       suite:          row.suite,
-      billing:        row.stripe_price_id
-                        ? (row.stripe_price_id.includes('monthly') ? 'monthly' : 'annual')
-                        : null,
+      billing:        _billingFor(row.stripe_price_id),
       trialStartedAt: row.trial_started_at || null,
       trialEndsAt:    row.trial_ends_at    || null,
       renewsAt:       row.current_period_end || null,
@@ -300,9 +308,7 @@ const CapPlanAuth = (() => {
         state,
         email,
         suite:          row.suite,
-        billing:        row.stripe_price_id
-                          ? (row.stripe_price_id.includes('monthly') ? 'monthly' : 'annual')
-                          : null,
+        billing:        _billingFor(row.stripe_price_id),
         trialStartedAt: row.trial_started_at   || null,
         trialEndsAt:    row.trial_ends_at       || null,
         renewsAt:       row.current_period_end  || null,
