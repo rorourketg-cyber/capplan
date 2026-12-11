@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+/* Signed-in visitors: keep the page body hidden until we know whether they are a subscriber, so the
+   visitor version (empty finder, trial and pricing cards) never flashes. Released after initPage(), or after 5s. */
+try{if(sessionStorage.getItem('cp_id_token')){var h=document.createElement('style');h.id='cp-hold';h.textContent='body>*:not(header){visibility:hidden}';document.head.appendChild(h);setTimeout(function(){var e=document.getElementById('cp-hold');if(e)e.remove();},5000);}}catch(e){}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CapPlan · Personal</title>
@@ -450,6 +455,10 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 
 /* ── AUTH ─────────────────────────────────────── */
 async function initPage(){
+  try { await _initPage(); }
+  finally { var _h=document.getElementById('cp-hold'); if(_h) _h.remove(); }
+}
+async function _initPage(){
   if(typeof CapPlanAuth==='undefined'){render();return;}
   try{
     var suites=await CapPlanAuth.getActiveSuites();
