@@ -140,6 +140,7 @@ button{cursor:pointer;font-family:inherit}
 /* access chip */
 .access-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px}
 .access-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;border:1.5px solid}
+a.access-chip{text-decoration:none;cursor:pointer}
 .access-chip.unlocked{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-mid)}
 .access-chip.locked{background:var(--surface);border-color:var(--border);color:var(--t3)}
 
@@ -275,8 +276,8 @@ function render(sub){
   var ar = document.getElementById('accessRow');
   var trialOrPaid = ['trial_active','trial_expiring','paid_monthly','paid_annual','paid_cancelled'].includes(sub.state);
   ar.innerHTML = trialOrPaid
-    ? '<div class="access-chip unlocked"><span>🏠</span>Personal Suite · 9 models</div>'
-    : '<div class="access-chip unlocked"><span>🏠</span>Personal Suite · Model 1 (free)</div>' +
+    ? '<a class="access-chip unlocked" href="/personal/"><span>🏠</span>Personal Suite · 9 models</a>'
+    : '<a class="access-chip unlocked" href="/personal/"><span>🏠</span>Personal Suite · Model 1 (free)</a>' +
       '<div class="access-chip locked"><span>🔒</span>Models 2–9 — subscribe to unlock</div>';
 
   // Plan rows

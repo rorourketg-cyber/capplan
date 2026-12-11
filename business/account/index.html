@@ -150,6 +150,8 @@ button{cursor:pointer;font-family:inherit}
 .access-chip.unlocked{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-mid)}
 .access-chip.locked{background:var(--surface);border-color:var(--border);color:var(--t3)}
 .access-chip .chip-icon{font-size:14px}
+a.access-chip{text-decoration:none;cursor:pointer}
+a.access-chip:hover{filter:brightness(.97);box-shadow:0 1px 4px rgba(27,63,110,.18)}
 
 /* footer */
 .site-footer{background:var(--brand-gradient);padding:18px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:40px}
@@ -162,14 +164,14 @@ button{cursor:pointer;font-family:inherit}
 <body>
 
 <header class="site-header">
-  <a class="logo" href="/business/">
+  <a class="logo" id="hdr-logo" href="/business/">
     <div class="logo-mark">C</div>
     <div>
       <div class="logo-text">CapPlan <span class="logo-suite">Business</span></div>
     </div>
   </a>
   <div class="hdr-right">
-    <a class="hdr-link" href="/business/">Models</a>
+    <a class="hdr-link" id="hdr-models" href="/business/">Models</a>
     <button class="hdr-signout" onclick="CapPlanAuth.logout()">Sign out</button>
   </div>
 </header>
@@ -298,12 +300,16 @@ function render(sub){
     document.getElementById('trialEndDate').textContent = fmt(sub.trialEndsAt);
   }
 
-  // Access row
+  // Access row — links straight to the model list of the edition they chose
+  var ed = CapPlanAuth.getEdition();
+  var home = CapPlanAuth.suiteHome('business');
+  var edLabel = ed==='us' ? 'Business — US Edition' : ed==='intl' ? 'Business — International Edition' : 'Business';
+  ['hdr-logo','hdr-models'].forEach(function(id){ var a=document.getElementById(id); if(a) a.href=home; });
   var ar = document.getElementById('accessRow');
   var trialOrPaid = ['trial_active','trial_expiring','paid_monthly','paid_annual','paid_cancelled'].includes(sub.state);
   ar.innerHTML = trialOrPaid
-    ? '<div class="access-chip unlocked"><span class="chip-icon">💼</span>Business — US Edition · 13 models</div>'
-    : '<div class="access-chip unlocked"><span class="chip-icon">💼</span>Business — US Edition · Model 1 (free)</div>' +
+    ? '<a class="access-chip unlocked" href="'+home+'"><span class="chip-icon">💼</span>'+edLabel+' · 13 models</a>'
+    : '<a class="access-chip unlocked" href="'+home+'"><span class="chip-icon">💼</span>'+edLabel+' · Model 1 (free)</a>' +
       '<div class="access-chip locked"><span class="chip-icon">🔒</span>Models 2–13 — subscribe to unlock</div>';
 
   // Plan detail rows
@@ -337,8 +343,8 @@ function render(sub){
   var actions = [];
   if(isPaid)                                               actions.push({i:'💳',l:'Manage billing',      d:'Update payment method, change plan, or cancel', fn:'CapPlanAuth.openBillingPortal()'});
   if(isPaid)                                               actions.push({i:'📄',l:'View invoices',       d:'Download receipts for past payments',           fn:'CapPlanAuth.openBillingPortal()'});
-  if(['trial_active','trial_expiring'].includes(sub.state)) actions.push({i:'⬆️',l:'Upgrade to paid',   d:'Keep all 13 models after your trial ends',      fn:"CapPlanAuth.startCheckout('business','monthly')"});
-  if(['trial_expired','paid_lapsed'].includes(sub.state))  actions.push({i:'🔑',l:'Restore full access', d:'Subscribe to unlock all 13 models',             fn:"CapPlanAuth.startCheckout('business','monthly')"});
+  if(['trial_active','trial_expiring'].includes(sub.state)) actions.push({i:'⬆️',l:'Upgrade to paid',   d:'Keep all 13 models after your trial ends',      fn:"CapPlanAuth.startCheckout(CapPlanAuth.businessSuiteId(),'monthly')"});
+  if(['trial_expired','paid_lapsed'].includes(sub.state))  actions.push({i:'🔑',l:'Restore full access', d:'Subscribe to unlock all 13 models',             fn:"CapPlanAuth.startCheckout(CapPlanAuth.businessSuiteId(),'monthly')"});
   actions.push({i:'🔒',l:'Change password', d:'Update your login credentials',                   fn:'CapPlanAuth.changePassword()'});
   actions.push({i:'📧',l:'Update email',    d:'Change the email address on your account',        fn:'CapPlanAuth.changeEmail()'});
   actions.push({i:'🗑️',l:'Delete account', d:'Permanently remove your account and all data',    fn:'CapPlanAuth.deleteAccount()'});

@@ -716,7 +716,7 @@ function loadAnalysis(){
       +'<div style="padding:12px 14px;background:rgba(245,158,11,.1);border:1px solid var(--amber);border-radius:8px;font-size:13px;line-height:1.6;margin-bottom:16px">'
       +'<strong>Saved analyses unavailable.</strong><br>You are opening this file directly from your hard drive. To use Save &amp; Load, serve it over HTTP.</div>'
       +'<div class="sl-label" style="margin-bottom:6px">Or import a previously exported file</div>'
-      +'<button class="sl-modal-btn primary" style="width:100%" onclick="document.getElementById('sl-file-input').click()">Import file\u2026</button>'
+      +'<button class="sl-modal-btn primary" style="width:100%" onclick="document.getElementById(\'sl-file-input\').click()">Import file\u2026</button>'
       +'<div class="sl-modal-btns"><button class="sl-modal-btn secondary" onclick="closeSLModal()">Close</button></div>'
       +'</div>';
     return;
@@ -725,7 +725,7 @@ function loadAnalysis(){
     +'<div id="sl-list-area"><div style="font-size:13px;color:var(--t2);padding:12px 0">Loading saved analyses\u2026</div></div>'
     +'<div class="sl-modal-btns" style="margin-top:10px">'
     +'<button class="sl-modal-btn secondary" onclick="closeSLModal()">Cancel</button>'
-    +'<button class="sl-modal-btn secondary" onclick="document.getElementById('sl-file-input').click()">Import file</button>'
+    +'<button class="sl-modal-btn secondary" onclick="document.getElementById(\'sl-file-input\').click()">Import file</button>'
     +'</div></div>';
   storeGetAll(function(rows){
     var area=document.getElementById('sl-list-area');
@@ -747,9 +747,9 @@ function loadAnalysis(){
         +'<div style="font-size:11px;color:var(--t3)">'+dateStr+'</div>'
         +'</div>'
         +'<button class="sl-modal-btn primary" style="padding:5px 12px;font-size:12px" '
-        +'onclick="loadFromIDB('+row.id+',''+row.label+'')">Load</button>'
+        +'onclick="loadFromIDB('+row.id+',\''+row.label+'\')">Load</button>'
         +'<button class="sl-modal-btn secondary" style="padding:5px 10px;font-size:12px;color:var(--warn)" '
-        +'onclick="deleteFromIDB('+row.id+',''+row.label+'')">&#128465;</button>'
+        +'onclick="deleteFromIDB('+row.id+',\''+row.label+'\')">&#128465;</button>'
         +'</div>';
     });
     html+='</div>';

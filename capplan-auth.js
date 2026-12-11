@@ -317,6 +317,134 @@ const CapPlanAuth = (() => {
     return result;
   }
 
+
+  // ── Edition memory (US / International) ────────────────────────────────────
+  // The database stores only suite = 'business'; the edition is remembered in
+  // this browser so "Models" can go straight to the right model list.
+  // Not sensitive, so localStorage is fine (tokens stay in sessionStorage).
+
+  function _setEdition(ed) {
+    if (ed !== 'us' && ed !== 'intl') return;
+    try { localStorage.setItem('cp_edition', ed); } catch(e) {}
+  }
+  function getEdition() {
+    try {
+      const v = localStorage.getItem('cp_edition');
+      return (v === 'us' || v === 'intl') ? v : null;
+    } catch(e) { return null; }
+  }
+  function _editionFromSuiteId(suiteId) {
+    if (suiteId === 'business_us')   return 'us';
+    if (suiteId === 'business_intl') return 'intl';
+    return null;
+  }
+  // Remember the edition whenever the visitor is on one of its pages
+  (function () {
+    const p = window.location.pathname;
+    if (p.indexOf('/business/us/') !== -1)            _setEdition('us');
+    else if (p.indexOf('/business/international/') !== -1) _setEdition('intl');
+  })();
+
+  /** Suite id to use for Business checkout: the remembered edition, else US. */
+  function businessSuiteId() { return getEdition() === 'intl' ? 'business_intl' : 'business_us'; }
+
+  /** Where "Models" should go for a suite ('business' | 'personal'). */
+  function suiteHome(suite) {
+    if (suite === 'personal') return '/personal/';
+    const ed = getEdition();
+    if (ed === 'us')   return '/business/us/';
+    if (ed === 'intl') return '/business/international/';
+    return '/business/';   // edition not known yet: let them choose
+  }
+
+  // ── Model page gate ────────────────────────────────────────────────────────
+
+  const FREE_MODEL_IDS = ['us_model1', 'model1', 'personal1'];
+
+  function _modelInfo(modelId) {
+    if (/^personal/.test(modelId))  return { suite: 'personal', navId: 'personal',      label: 'Personal' };
+    if (/^us_model/.test(modelId))  return { suite: 'business', navId: 'business_us',   label: 'Business' };
+    return                                 { suite: 'business', navId: 'business_intl', label: 'Business' };
+  }
+
+  function _showGate(info, heading, body, canSubscribe) {
+    if (document.getElementById('cp-gate')) return;
+    const color = info.suite === 'personal' ? '#2E7D52' : '#1B3F6E';
+    const home  = suiteHome(info.suite);
+    const wrap  = document.createElement('div');
+    wrap.id = 'cp-gate';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,system-ui,sans-serif';
+    wrap.innerHTML =
+      '<div style="background:#fff;border-radius:14px;max-width:440px;width:100%;padding:32px;text-align:center">' +
+      '<div style="font-family:\'Playfair Display\',Georgia,serif;font-size:22px;color:' + color + ';margin-bottom:10px"></div>' +
+      '<div style="font-size:14px;color:#4A5568;line-height:1.6;margin-bottom:22px"></div>' +
+      (canSubscribe ? '<button id="cp-gate-sub" style="width:100%;background:' + color + ';color:#fff;border:0;border-radius:8px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px">Subscribe</button>' : '') +
+      '<a id="cp-gate-back" style="display:block;font-size:13px;color:' + color + ';text-decoration:none;font-weight:600">Back to models</a>' +
+      '</div>';
+    wrap.children[0].children[0].textContent = heading;
+    wrap.children[0].children[1].textContent = body;
+    document.body.appendChild(wrap);
+    wrap.querySelector('#cp-gate-back').href = home;
+    const btn = wrap.querySelector('#cp-gate-sub');
+    if (btn) btn.onclick = function () {
+      startCheckout(info.suite === 'personal' ? 'personal' : info.navId, 'monthly');
+    };
+  }
+
+  /**
+   * Called by every model page. Resolves true when the model may be used,
+   * false when a sign-in redirect or a subscribe prompt is shown instead.
+   */
+  async function init(modelId) {
+    const info = _modelInfo(modelId);
+    const free = FREE_MODEL_IDS.indexOf(modelId) !== -1;
+    const idToken = getIdToken();
+
+    function nav(active) {
+      try { if (window.CapPlanNav) window.CapPlanNav.inject(active ? [info.navId] : []); } catch(e) {}
+    }
+
+    if (!idToken) {
+      nav(false);
+      if (free) return true;
+      login();
+      return false;
+    }
+
+    let row = null;
+    try {
+      const rows = await _fetchSubscriptions();
+      row = rows.find(r => r.suite === info.suite) || null;
+    } catch (e) {
+      if (free) { nav(false); return true; }
+      nav(false);
+      _showGate(info, 'We could not check your access',
+        'Please check your connection and reload this page. If it keeps happening, sign in again from the account page.', false);
+      return false;
+    }
+
+    let open = false;
+    if (row) {
+      if (['paid_monthly','paid_annual','paid_cancelled'].indexOf(row.state) !== -1) {
+        open = true;
+      } else if (row.state === 'trial_active' || row.state === 'trial_expiring') {
+        open = !row.trial_ends_at || new Date(row.trial_ends_at) > new Date();
+      }
+    }
+
+    nav(open);
+    if (open || free) return true;
+
+    const trialOver = !!row && row.state.indexOf('trial') === 0;
+    _showGate(info,
+      trialOver ? 'Your free trial has ended' : 'Subscribe to open this model',
+      trialOver
+        ? 'Your free trial has ended. Subscribe to keep using all ' + (info.suite === 'personal' ? '9' : '13') + ' models. The first model stays free.'
+        : 'This model is part of the ' + info.label + ' subscription. Start a free trial from your account page or subscribe now.',
+      true);
+    return false;
+  }
+
   // ── Trial & checkout ───────────────────────────────────────────────────────
 
   /**
@@ -330,6 +458,7 @@ const CapPlanAuth = (() => {
    * @param {string} email    Optional, pre-fills Auth0 sign-up when the visitor is not signed in yet.
    */
   async function startTrial(suiteId, email = '') {
+    _setEdition(_editionFromSuiteId(suiteId));
     const idToken = getIdToken();
     if (!idToken) {
       _setPending({ suiteId });
@@ -354,6 +483,7 @@ const CapPlanAuth = (() => {
    * and returns the URL.
    */
   async function startCheckout(suiteId, billing, email = '') {
+    _setEdition(_editionFromSuiteId(suiteId));
     const priceId = PRICE_IDS[suiteId]?.[billing];
     if (!priceId) throw new Error('Unknown suite/billing combination');
 
@@ -435,6 +565,10 @@ const CapPlanAuth = (() => {
     getSubscriberState,
     getAllSubscriberStates,
     getActiveSuites,
+    init,
+    getEdition,
+    suiteHome,
+    businessSuiteId,
     startTrial,
     startCheckout,
     changePassword,
