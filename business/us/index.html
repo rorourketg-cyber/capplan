@@ -64,8 +64,6 @@ img{max-width:100%}
 .hero p{font-size:15px;color:var(--t2);margin-bottom:16px;max-width:620px}
 .pills{display:flex;flex-wrap:wrap;gap:7px}
 .pill{padding:4px 12px;background:var(--navy-soft);color:var(--navy-mid);border:1px solid rgba(27,63,110,0.15);border-radius:20px;font-size:12px;font-weight:600;letter-spacing:0.2px}
-.hero-video{margin-top:22px;max-width:640px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 4px 20px rgba(27,63,110,0.18)}
-.hero-video iframe{width:100%;height:100%;border:none;display:block}
 
 
 /* ── MAIN LAYOUT (2-col on wide) ─────────────────────────────────── */
@@ -215,7 +213,7 @@ img{max-width:100%}
   </div>
   <div class="hdr-right">
     <!-- Non-member controls -->
-    <a href="../../index.html" class="hdr-back" id="hdr-back">
+    <a href="../index.html" class="hdr-back" id="hdr-back">
       <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M7.5 2L3 6.5l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Change edition
     </a>
@@ -224,7 +222,7 @@ img{max-width:100%}
     <!-- Member controls -->
     <div class="hdr-member" id="hdr-member">
       <span class="hdr-mname" id="hdr-mname"></span>
-      <button class="hdr-manage" onclick="manageSubscription()">Manage subscription</button>
+      <button class="hdr-manage" onclick="manageSubscription()">My account</button>
       <button class="hdr-signout" onclick="signOut()">Sign out</button>
     </div>
   </div>
@@ -620,7 +618,7 @@ async function signIn(){
 }
 
 async function manageSubscription(){
-  if(typeof CapPlanAuth!=='undefined') await CapPlanAuth.openPortal();
+  if(typeof CapPlanAuth!=='undefined') window.location.href='/account/';
 }
 
 async function signOut(){

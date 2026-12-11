@@ -391,6 +391,14 @@ const CapPlanAuth = (() => {
     };
   }
 
+  /** Friendly name for page headers: given name, else the part of the email before @. */
+  function getDisplayName() {
+    try {
+      const c = decodeJWT(getIdToken()) || {};
+      return c.given_name || c.name && c.name.split(' ')[0] || (c.email ? c.email.split('@')[0] : '');
+    } catch (e) { return ''; }
+  }
+
   /**
    * Called by every model page. Resolves true when the model may be used,
    * false when a sign-in redirect or a subscribe prompt is shown instead.
@@ -546,9 +554,13 @@ const CapPlanAuth = (() => {
       const claims = decodeJWT(idToken);
       const rows = await _fetchSubscriptions(claims?.sub);
       const openStates = ['trial_active','trial_expiring','paid_monthly','paid_annual','paid_cancelled'];
-      return rows
-        .filter(r => openStates.includes(r.state))
-        .map(r => r.suite);
+      const out = [];
+      rows.filter(r => openStates.includes(r.state)).forEach(r => {
+        out.push(r.suite);
+        // The database keeps one 'business' row; both editions are covered by it
+        if (r.suite === 'business') out.push('business_us', 'business_intl');
+      });
+      return out;
     } catch(e) {
       return [];
     }
@@ -567,6 +579,7 @@ const CapPlanAuth = (() => {
     getAllSubscriberStates,
     getActiveSuites,
     init,
+    getDisplayName,
     getEdition,
     suiteHome,
     businessSuiteId,

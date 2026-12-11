@@ -232,7 +232,7 @@ img{max-width:100%}
     <button class="hdr-trial" id="hdr-trial" onclick="startTrial()">Start free trial</button>
     <div class="hdr-member" id="hdr-member">
       <span class="hdr-mname" id="hdr-mname"></span>
-      <button class="hdr-manage" onclick="manageSubscription()">Manage subscription</button>
+      <button class="hdr-manage" onclick="manageSubscription()">My account</button>
       <button class="hdr-signout" onclick="signOut()">Sign out</button>
     </div>
   </div>
@@ -648,7 +648,7 @@ async function signIn(){
 }
 
 async function manageSubscription(){
-  if(typeof CapPlanAuth!=='undefined') await CapPlanAuth.openPortal();
+  if(typeof CapPlanAuth!=='undefined') window.location.href='/account/';
 }
 
 async function signOut(){

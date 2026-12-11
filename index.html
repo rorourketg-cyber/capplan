@@ -374,7 +374,7 @@ img{max-width:100%}
     <div class="nav-links">
       <a href="#how">How it works</a>
       <a href="#resources">Resources</a>
-      <a href="#" class="nav-signin" onclick="signIn();return false">Sign in</a>
+      <a href="#" class="nav-signin" id="nav-signin" onclick="signIn();return false">Sign in</a>
     </div>
   </div>
 </nav>
@@ -584,6 +584,14 @@ async function startTrial(suiteId) {
     window.location.href = suiteId === 'personal' ? 'personal/index.html' : 'business/index.html';
   }
 }
+
+// Signed-in visitors get a link to their account instead of "Sign in"
+try {
+  if (typeof CapPlanAuth !== 'undefined' && CapPlanAuth.getIdToken()) {
+    var ns = document.getElementById('nav-signin');
+    ns.textContent = 'My account'; ns.setAttribute('href', '/account/'); ns.onclick = null;
+  }
+} catch (e) {}
 
 // Business newsletter: signed-in Business subscribers see their status, everyone else sees the trial button
 (async function () {
