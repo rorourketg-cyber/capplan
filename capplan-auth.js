@@ -325,7 +325,36 @@ const CapPlanAuth = (() => {
 
   function _setEdition(ed) {
     if (ed !== 'us' && ed !== 'intl') return;
-    try { localStorage.setItem('cp_edition', ed); } catch(e) {}
+    let changed = true;
+    try { changed = localStorage.getItem('cp_edition') !== ed; localStorage.setItem('cp_edition', ed); } catch(e) {}
+    if (changed) _pushEdition(ed);
+  }
+  // Save the choice on the account so it follows the subscriber to other devices (best effort).
+  function _pushEdition(ed) {
+    try {
+      const t = getIdToken();
+      if (!t) return;
+      fetch('/api/edition', { method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ edition: ed }) }).catch(function () {});
+    } catch(e) {}
+  }
+  /** Signed in with no local choice yet: fetch the one saved on the account. Resolves to the edition or null. */
+  async function syncEdition() {
+    try {
+      const have = getEdition();
+      const t = getIdToken();
+      if (!t) return have;
+      if (have) {
+        if (!sessionStorage.getItem('cp_edition_pushed')) { sessionStorage.setItem('cp_edition_pushed', '1'); _pushEdition(have); }
+        return have;
+      }
+      const r = await fetch('/api/edition', { headers: { 'Authorization': 'Bearer ' + t } });
+      if (!r.ok) return null;
+      const d = await r.json();
+      if (d && (d.edition === 'us' || d.edition === 'intl')) { try { localStorage.setItem('cp_edition', d.edition); } catch(e) {} return d.edition; }
+    } catch(e) {}
+    return null;
   }
   function getEdition() {
     try {
@@ -516,6 +545,14 @@ const CapPlanAuth = (() => {
     return new Promise(() => {});
   }
 
+  /** For people who already have an account (e.g. arriving from an email): sign in, then go straight to checkout. */
+  async function checkoutExisting(suiteId, billing) {
+    if (getIdToken()) return startCheckout(suiteId, billing);
+    _setEdition(_editionFromSuiteId(suiteId));
+    _setPending({ suiteId, billing });
+    return login();
+  }
+
   // ── Account management ────────────────────────────────────────────────────
 
   function changePassword() {
@@ -581,10 +618,12 @@ const CapPlanAuth = (() => {
     init,
     getDisplayName,
     getEdition,
+    syncEdition,
     suiteHome,
     businessSuiteId,
     startTrial,
     startCheckout,
+    checkoutExisting,
     changePassword,
     changeEmail,
     deleteAccount,

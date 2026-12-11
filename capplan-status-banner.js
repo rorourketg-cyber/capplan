@@ -124,7 +124,8 @@
   // Boot
   async function boot() {
     try {
-      if (typeof CapPlanAuth !== 'undefined') {
+      // Public pages: only signed-in visitors get a banner (never bounce a visitor to login)
+      if (typeof CapPlanAuth !== 'undefined' && CapPlanAuth.getIdToken()) {
         var sub = await CapPlanAuth.getSubscriberState();
         var daysLeft = sub.trialEndsAt
           ? Math.max(0, Math.ceil((new Date(sub.trialEndsAt) - new Date()) / 86400000))

@@ -48,6 +48,7 @@ export default {
       if (pathname === '/api/create-checkout-session') return await handleCheckout(request, env);
       if (pathname === '/api/delete-account')          return await handleDeleteAccount(request, env);
       if (pathname === '/api/newsletter')              return await handleNewsletter(request, env);
+      if (pathname === '/api/edition')                 return await handleEdition(request, env);
       return json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error('Unhandled error on', pathname, err && err.stack || err);
@@ -119,6 +120,30 @@ async function handleCheckout(request, env) {
 }
 
 // ── Delete account ────────────────────────────────────────────────────────────
+
+// Remembers which Business edition ('us' | 'intl') the subscriber chose, so it follows them across devices.
+// Needs: alter table subscriptions add column edition text;
+async function handleEdition(request, env) {
+  if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const claims = await authenticate(request, env);
+  if (!claims) return json({ error: 'Please sign in again.' }, 401);
+  const userId = claims.sub;
+  if (request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch (e) {}
+    if (body.edition !== 'us' && body.edition !== 'intl') return json({ error: 'Bad request' }, 400);
+    await supa(env, 'PATCH', `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business`,
+      { Prefer: 'return=minimal' }, { edition: body.edition });
+    return json({ edition: body.edition });
+  }
+  let edition = null;
+  try {
+    const rows = await (await supa(env, 'GET',
+      `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business&select=edition`)).json();
+    edition = (rows.find(r => r.edition) || {}).edition || null;
+  } catch (e) { /* column not added yet */ }
+  return json({ edition });
+}
 
 // Business newsletter preference. GET -> {eligible, subscribed}; POST {subscribed:boolean} updates it.
 // Needs: alter table subscriptions add column newsletter_unsubscribed boolean not null default false;

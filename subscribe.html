@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscribe — CapPlan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--navy:#1B3F6E;--green:#2E7D52;--ink:#14202e;--mute:#5d6b7f;--line:#dde4ee;--bg:#f6f8fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+header a{color:#fff;text-decoration:none}
+.logo{font:700 18px 'Playfair Display',Georgia,serif}
+.wrap{max-width:560px;margin:0 auto;padding:36px 20px 60px}
+h1{font:700 28px/1.2 'Playfair Display',Georgia,serif;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--brand,var(--navy))}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.opt{border:1.5px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;background:#fff;text-align:left;font:inherit;color:inherit}
+.opt[aria-pressed=true]{border-color:var(--brand,var(--navy));box-shadow:0 0 0 3px color-mix(in srgb,var(--brand,var(--navy)) 14%,transparent)}
+.opt b{display:block;font-size:20px}
+.opt small{color:var(--mute)}
+.save{display:inline-block;font-size:11px;font-weight:700;color:var(--green);margin-left:6px}
+.go{width:100%;border:0;border-radius:10px;padding:15px;font:700 15px Inter,sans-serif;color:#fff;background:var(--brand,var(--navy));cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.fine{text-align:center;color:var(--mute);font-size:12.5px;margin-top:12px}
+.err{color:#b3261e;font-size:13px;text-align:center;margin-top:10px;min-height:18px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tab{flex:1;padding:10px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+@media(max-width:420px){.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">CapPlan</a><a href="/account/" id="acct" style="font-size:13px;opacity:.85">My account</a></header>
+<div class="wrap">
+  <h1 id="h">Subscribe to CapPlan</h1>
+  <p class="sub" id="s">Choose a plan. You can cancel any time.</p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-suite="business" style="--c:#1B3F6E">Business</button>
+    <button class="tab" data-suite="personal" style="--c:#2E7D52">Personal</button>
+  </div>
+
+  <div class="card" id="edcard" hidden>
+    <h2>Edition</h2>
+    <div class="opts">
+      <button class="opt" data-ed="us"><b>US</b><small>MACRS, bonus depreciation, Section 179</small></button>
+      <button class="opt" data-ed="intl"><b>International</b><small>Country-specific depreciation</small></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="plantitle">Plan</h2>
+    <div class="opts" id="plans"></div>
+  </div>
+
+  <button class="go" id="go">Continue to payment</button>
+  <div class="err" id="err" role="alert"></div>
+  <p class="fine">Secure payment by Stripe. Already have an account? You'll sign in first, then go straight to payment.</p>
+</div>
+<script src="/capplan-auth.js"></script>
+<script>
+var PLANS = {
+  business:{ brand:'#1B3F6E', label:'Business · 13 models', monthly:{p:'$37',per:'per month'}, annual:{p:'$30',per:'per month, billed $360 a year',save:'Save $84'} },
+  personal:{ brand:'#2E7D52', label:'Personal · 9 models',  monthly:{p:'$12',per:'per month'}, annual:{p:'$10',per:'per month, billed $120 a year',save:'Save $24'} }
+};
+var q = new URLSearchParams(location.search);
+var st = { suite: q.get('suite')==='personal' ? 'personal' : 'business',
+           billing: (q.get('plan')==='monthly') ? 'monthly' : 'annual',   // annual is the better value, so it leads
+           edition: null };
+var onlyOne = q.get('suite')==='personal' || q.get('suite')==='business';
+
+function $(id){return document.getElementById(id);}
+function draw(){
+  var P = PLANS[st.suite];
+  document.documentElement.style.setProperty('--brand', P.brand);
+  document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-pressed', t.dataset.suite===st.suite); });
+  $('tabs').hidden = onlyOne;
+  $('plantitle').textContent = P.label;
+  $('edcard').hidden = st.suite!=='business' || !!CapPlanAuth.getEdition();
+  document.querySelectorAll('[data-ed]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.ed===st.edition); });
+  $('plans').innerHTML = ['monthly','annual'].map(function(k){
+    var d=P[k];
+    return '<button class="opt" data-b="'+k+'" aria-pressed="'+(st.billing===k)+'"><small>'+(k==='annual'?'Annual':'Monthly')+(d.save?'<span class="save">'+d.save+'</span>':'')+'</small><b>'+d.p+'</b><small>'+d.per+'</small></button>';
+  }).join('');
+  document.querySelectorAll('[data-b]').forEach(function(b){ b.onclick=function(){ st.billing=b.dataset.b; draw(); }; });
+}
+document.querySelectorAll('.tab').forEach(function(t){ t.onclick=function(){ st.suite=t.dataset.suite; draw(); }; });
+document.querySelectorAll('[data-ed]').forEach(function(b){ b.onclick=function(){ st.edition=b.dataset.ed; draw(); }; });
+
+$('go').onclick = async function(){
+  var err=$('err'); err.textContent='';
+  var suiteId='personal';
+  if(st.suite==='business'){
+    var ed = CapPlanAuth.getEdition() || st.edition;
+    if(!ed){ err.textContent='Please choose an edition first.'; return; }
+    suiteId = ed==='intl' ? 'business_intl' : 'business_us';
+  }
+  this.disabled=true; this.textContent='One moment…';
+  try { await CapPlanAuth.checkoutExisting(suiteId, st.billing); }
+  catch(e){ this.disabled=false; this.textContent='Continue to payment'; err.textContent = (e && /sign in|401/i.test(e.message)) ? 'Please sign in again.' : 'Sorry, we couldn\'t start checkout. Please try again.'; }
+};
+
+(async function(){
+  var signed = !!CapPlanAuth.getIdToken();
+  $('acct').textContent = signed ? 'My account' : 'Sign in';
+  if(!signed){ $('acct').href='#'; $('acct').onclick=function(e){e.preventDefault(); CapPlanAuth.login();}; }
+  if(signed){ await CapPlanAuth.syncEdition(); }
+  draw();
+})();
+</script>
+</body>
+</html>

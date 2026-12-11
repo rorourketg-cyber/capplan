@@ -26,6 +26,10 @@ a{color:inherit;text-decoration:none}
 .hdr-right{display:flex;align-items:center;gap:16px}
 .hdr-back{font-size:13px;color:rgba(255,255,255,0.75);display:flex;align-items:center;gap:5px;transition:color 0.15s}
 .hdr-back:hover{color:#fff}
+.hdr-signin{font-size:13px;font-weight:600;color:rgba(255,255,255,0.80);background:none;border:1.5px solid rgba(255,255,255,0.28);border-radius:6px;padding:6px 14px;cursor:pointer;transition:all .15s}
+.hdr-signin:hover{color:#fff;border-color:rgba(255,255,255,0.65);background:rgba(255,255,255,0.09)}
+.hdr-trial{font-size:13px;font-weight:700;color:var(--blue);background:#fff;border:none;border-radius:6px;padding:6px 14px;cursor:pointer}
+@media(max-width:600px){.hdr-trial{display:none}}
 /* Member header actions — hidden until auth check completes */
 .hdr-member{display:none;align-items:center;gap:12px}
 .hdr-member.visible{display:flex}
@@ -173,6 +177,8 @@ a{color:inherit;text-decoration:none}
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M8.5 2L4 7l4.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Change edition
     </a>
+    <button class="hdr-signin" id="hdr-signin" onclick="signIn()">Sign in</button>
+    <button class="hdr-trial" id="hdr-trial" onclick="startTrial()">Start free trial</button>
   </div>
 </header>
 
@@ -356,6 +362,8 @@ async function initPage() {
       // Header
       document.getElementById('hdr-member').classList.add('visible');
       document.getElementById('hdr-back').style.display = 'none';
+      document.getElementById('hdr-signin').style.display = 'none';
+      document.getElementById('hdr-trial').style.display = 'none';
       var displayName = await CapPlanAuth.getDisplayName();
       if (displayName) document.getElementById('hdr-member-name').textContent = displayName;
 
@@ -522,6 +530,8 @@ async function manageSubscription(){
   }
 }
 
+async function signIn(){ if(typeof CapPlanAuth!=='undefined') await CapPlanAuth.login(); }
+async function startTrial(){ if(typeof CapPlanAuth!=='undefined') await CapPlanAuth.startTrial(SUITE_ID); }
 async function signOut(){
   if(typeof CapPlanAuth!=='undefined'){
     await CapPlanAuth.logout();

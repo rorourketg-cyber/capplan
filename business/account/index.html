@@ -378,6 +378,7 @@ async function init(){
   if(!idToken){ CapPlanAuth.login(); return; }
 
   try {
+    await CapPlanAuth.syncEdition();   // pick up the edition saved on the account if this browser doesn't know it
     var sub = await CapPlanAuth.getSubscriberState('business');
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('mainContent').style.display = 'block';
