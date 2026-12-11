@@ -430,11 +430,6 @@ button{cursor:pointer;font-family:inherit}
         <input type="email" id="signupEmail" name="email" autocomplete="email" placeholder="you@example.com" required>
         <div class="field-error" id="emailError">Please enter a valid email address.</div>
       </div>
-      <div class="form-field">
-        <label for="signupPassword">Password <span style="font-weight:400;color:var(--t3)">(min. 8 characters)</span></label>
-        <input type="password" id="signupPassword" name="password" autocomplete="new-password" placeholder="Create a password" required minlength="8">
-        <div class="field-error" id="passwordError">Password must be at least 8 characters.</div>
-      </div>
       <button type="submit" class="btn-submit" id="submitBtn">
         <span id="submitLabel">Start free trial</span>
         <span class="spinner"></span>
@@ -485,10 +480,10 @@ function openModal(suiteId, billing) {
   // Reset form state
   document.getElementById('signupForm').reset();
   document.getElementById('modalError').classList.remove('show');
-  ['signupEmail','signupPassword'].forEach(function(id){
+  ['signupEmail'].forEach(function(id){
     document.getElementById(id).classList.remove('error');
   });
-  ['emailError','passwordError'].forEach(function(id){
+  ['emailError'].forEach(function(id){
     document.getElementById(id).classList.remove('show');
   });
 
@@ -515,7 +510,6 @@ document.addEventListener('keydown', function(e) {
 document.getElementById('signupForm').addEventListener('submit', async function(e) {
   e.preventDefault();
   var email = document.getElementById('signupEmail').value.trim();
-  var password = document.getElementById('signupPassword').value;
   var valid = true;
 
   // Email
@@ -527,16 +521,6 @@ document.getElementById('signupForm').addEventListener('submit', async function(
   } else {
     document.getElementById('signupEmail').classList.remove('error');
     document.getElementById('emailError').classList.remove('show');
-  }
-
-  // Password
-  if (password.length < 8) {
-    document.getElementById('signupPassword').classList.add('error');
-    document.getElementById('passwordError').classList.add('show');
-    valid = false;
-  } else {
-    document.getElementById('signupPassword').classList.remove('error');
-    document.getElementById('passwordError').classList.remove('show');
   }
 
   if (!valid) return;

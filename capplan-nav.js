@@ -11,24 +11,6 @@
 (function () {
   'use strict';
 
-  // ── Trial helpers ────────────────────────────────────────────────────────────
-  var TRIAL_KEY      = 'capplan_trial_start';   // localStorage key
-  var TRIAL_DAYS     = 30;
-  var TRIAL_WARN_DAY = 25;                       // show banner from day 25
-
-  function getTrialStart() {
-    try { return parseInt(localStorage.getItem(TRIAL_KEY), 10) || null; } catch(e) { return null; }
-  }
-  function setTrialStart(ts) {
-    try { localStorage.setItem(TRIAL_KEY, String(ts)); } catch(e) {}
-  }
-  function trialDaysUsed(start) {
-    return Math.floor((Date.now() - start) / 86400000);
-  }
-  function trialDaysLeft(start) {
-    return Math.max(0, TRIAL_DAYS - trialDaysUsed(start));
-  }
-
   // ── Suite / model definitions ────────────────────────────────────────────────
   var SUITES = {
     personal: {
@@ -263,7 +245,7 @@
   }
 
   // ── Main inject function ─────────────────────────────────────────────────────
-  function inject(activeSuites, trialMode) {
+  function inject(activeSuites, trialEndsAt, isPaidFlag) {
     var ctx = detectContext();
     if (!ctx) return;
 
@@ -272,17 +254,11 @@
     var suiteIds     = activeSuites || [];
     var isPaid       = suiteIds.indexOf(suite.id) !== -1;
 
-    // Free trial: record start date on first visit
-    if (!isPaid) {
-      var trialStart = getTrialStart();
-      if (!trialStart) {
-        trialStart = Date.now();
-        setTrialStart(trialStart);
-      }
-      var daysLeft = trialDaysLeft(trialStart);
-      if (trialDaysUsed(trialStart) >= TRIAL_WARN_DAY) {
-        var banner = injectExpiryBanner(daysLeft, suite);
-      }
+    // Trial banner uses the real trial end date from the subscriber's account
+    // (passed in by CapPlanAuth.init). No browser-side clock.
+    if (trialEndsAt && !isPaidFlag) {
+      var daysLeft = Math.ceil((new Date(trialEndsAt) - new Date()) / 86400000);
+      if (daysLeft >= 0 && daysLeft <= 2) injectExpiryBanner(daysLeft, suite);
     }
 
     // Remove any existing nav

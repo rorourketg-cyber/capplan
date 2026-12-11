@@ -17,6 +17,10 @@ pattern = "capplan.online/api/delete-account"
 zone_name = "capplan.online"
 
 [[routes]]
+pattern = "capplan.online/api/newsletter"
+zone_name = "capplan.online"
+
+[[routes]]
 pattern = "capplan.online/api/stripe/webhook"
 zone_name = "capplan.online"
 

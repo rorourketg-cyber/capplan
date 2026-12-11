@@ -510,18 +510,21 @@ img{max-width:100%}
   </div>
 </section>
 
-<!-- EMAIL CAPTURE (compact) -->
+<!-- BUSINESS NEWSLETTER -->
 <section id="email-capture">
   <div class="capture-inner">
-    <div class="capture-eyebrow">From the desk of Bob</div>
-    <h2 class="capture-hl">One capital budgeting insight,<br>every month — free</h2>
-    <p class="capture-sub">Bob, CapPlan's creator, shares one practical insight each month: a decision framework, a common mistake, or a concept that sharpens how you think about asset investment.</p>
-    <form class="capture-form" id="capture-form">
-      <input class="capture-input" type="email" id="capture-email" placeholder="your@email.com" required>
-      <button type="submit" class="capture-btn">Get the newsletter</button>
-    </form>
-    <div class="capture-success" id="capture-success">✓ You're on the list. First insight arrives next month.</div>
-    <p class="capture-fine">No spam. Unsubscribe any time. This is separate from your CapPlan account.</p>
+    <div class="capture-eyebrow">From the desk of Bob · For Business subscribers</div>
+    <h2 class="capture-hl">One capital budgeting insight,<br>every month</h2>
+    <p class="capture-sub">Bob, CapPlan's creator, shares one practical insight each month with Business subscribers: a decision framework, a common mistake, or a concept that sharpens how you think about asset investment.</p>
+
+    <div id="nl-guest">
+      <a class="capture-btn" href="business-editions.html" style="display:inline-block;text-decoration:none">Start your free Business trial</a>
+      <p class="capture-fine">The monthly insight comes with every Business subscription, trial included.</p>
+    </div>
+    <div id="nl-member" style="display:none">
+      <p class="capture-sub" style="margin-bottom:8px" id="nl-msg">You'll get Bob's monthly insight at your account email.</p>
+      <p class="capture-fine" style="margin-top:6px"><a href="#" id="nl-toggle" style="color:var(--blue-mid)">Unsubscribe</a></p>
+    </div>
   </div>
 </section>
 
@@ -582,15 +585,34 @@ async function startTrial(suiteId) {
   }
 }
 
-// Email capture
-document.getElementById('capture-form').addEventListener('submit', function(e) {
-  e.preventDefault();
-  var email = document.getElementById('capture-email').value.trim();
-  if (!email) return;
-  try { localStorage.setItem('capplan_newsletter_email', email); } catch(err) {}
-  document.getElementById('capture-form').style.display = 'none';
-  document.getElementById('capture-success').style.display = 'block';
-});
+// Business newsletter: signed-in Business subscribers see their status, everyone else sees the trial button
+(async function () {
+  try {
+    if (typeof CapPlanAuth === 'undefined' || !CapPlanAuth.getIdToken()) return;
+    var token = CapPlanAuth.getIdToken();
+    var call = function (method, body) {
+      return fetch('/api/newsletter', { method: method,
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    };
+    var st = await call('GET');
+    if (!st.eligible) return;
+    document.getElementById('nl-guest').style.display = 'none';
+    document.getElementById('nl-member').style.display = 'block';
+    var msg = document.getElementById('nl-msg'), tg = document.getElementById('nl-toggle');
+    function show(sub) {
+      msg.textContent = sub ? "You'll get Bob's monthly insight at your account email." : "You're unsubscribed from Bob's monthly insight.";
+      tg.textContent = sub ? 'Unsubscribe' : 'Subscribe again';
+      tg.dataset.sub = sub ? '1' : '0';
+    }
+    show(st.subscribed);
+    tg.addEventListener('click', async function (e) {
+      e.preventDefault();
+      try { var r = await call('POST', { subscribed: tg.dataset.sub !== '1' }); show(r.subscribed); }
+      catch (err) { msg.textContent = "Sorry, we couldn't update that. Please try again in a moment."; }
+    });
+  } catch (e) { /* stay on the guest view */ }
+})();
 
 // Smooth scroll
 document.querySelectorAll('a[href^="#"]').forEach(function(a) {

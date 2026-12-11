@@ -400,8 +400,8 @@ const CapPlanAuth = (() => {
     const free = FREE_MODEL_IDS.indexOf(modelId) !== -1;
     const idToken = getIdToken();
 
-    function nav(active) {
-      try { if (window.CapPlanNav) window.CapPlanNav.inject(active ? [info.navId] : []); } catch(e) {}
+    function nav(active, trialEndsAt, paid) {
+      try { if (window.CapPlanNav) window.CapPlanNav.inject(active ? [info.navId] : [], trialEndsAt || null, !!paid); } catch(e) {}
     }
 
     if (!idToken) {
@@ -432,7 +432,8 @@ const CapPlanAuth = (() => {
       }
     }
 
-    nav(open);
+    const isTrial = !!row && (row.state === 'trial_active' || row.state === 'trial_expiring');
+    nav(open, isTrial ? row.trial_ends_at : null, !isTrial);
     if (open || free) return true;
 
     const trialOver = !!row && row.state.indexOf('trial') === 0;

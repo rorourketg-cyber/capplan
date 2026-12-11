@@ -47,6 +47,7 @@ export default {
       if (pathname === '/api/stripe/webhook')          return await handleWebhook(request, env);
       if (pathname === '/api/create-checkout-session') return await handleCheckout(request, env);
       if (pathname === '/api/delete-account')          return await handleDeleteAccount(request, env);
+      if (pathname === '/api/newsletter')              return await handleNewsletter(request, env);
       return json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error('Unhandled error on', pathname, err && err.stack || err);
@@ -118,6 +119,33 @@ async function handleCheckout(request, env) {
 }
 
 // ── Delete account ────────────────────────────────────────────────────────────
+
+// Business newsletter preference. GET -> {eligible, subscribed}; POST {subscribed:boolean} updates it.
+// Needs: alter table subscriptions add column newsletter_unsubscribed boolean not null default false;
+async function handleNewsletter(request, env) {
+  if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const claims = await authenticate(request, env);
+  if (!claims) return json({ error: 'Please sign in again.' }, 401);
+  const userId = claims.sub;
+  const rows = (await getRows(env, userId)).filter(r => r.suite === 'business');
+  if (!rows.length) return json({ eligible: false, subscribed: false });
+
+  if (request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch (e) {}
+    if (typeof body.subscribed !== 'boolean') return json({ error: 'Bad request' }, 400);
+    await supa(env, 'PATCH', `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business`,
+      { Prefer: 'return=minimal' }, { newsletter_unsubscribed: !body.subscribed });
+    return json({ eligible: true, subscribed: body.subscribed });
+  }
+  let subscribed = true;
+  try {
+    const f = await (await supa(env, 'GET',
+      `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business&select=newsletter_unsubscribed`)).json();
+    subscribed = !f.some(r => r.newsletter_unsubscribed === true);
+  } catch (e) { /* column not added yet: treat as subscribed */ }
+  return json({ eligible: true, subscribed });
+}
 
 async function handleDeleteAccount(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
