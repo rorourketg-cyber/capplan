@@ -408,7 +408,7 @@
   if (typeof CapPlanAuth === 'undefined') return;
   try {
     const suites = await CapPlanAuth.getActiveSuites();
-    if (!suites || suites.length === 0) window.location.replace('/');
+    if (!suites || suites.indexOf('business') === -1) window.location.replace('/');
   } catch(e) {
     console.warn('Ask Bob auth check failed:', e);
   }

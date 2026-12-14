@@ -562,7 +562,7 @@ img{max-width:100%}
       <a href="business/index.html">Business suite</a>
       <a href="personal/index.html">Personal suite</a>
       <a href="#email-capture">Newsletter</a>
-      <a href="#" onclick="signIn();return false" style="color:var(--fg2);font-weight:500;font-size:13px">Sign in</a>
+      <a href="#" id="foot-signin" onclick="signIn();return false" style="color:var(--fg2);font-weight:500;font-size:13px">Sign in</a>
       <a href="privacy.html">Privacy</a>
       <a href="terms.html">Terms</a>
     </nav>
@@ -590,6 +590,8 @@ try {
   if (typeof CapPlanAuth !== 'undefined' && CapPlanAuth.getIdToken()) {
     var ns = document.getElementById('nav-signin');
     ns.textContent = 'My account'; ns.setAttribute('href', '/account/'); ns.onclick = null;
+    var fs = document.getElementById('foot-signin');
+    if (fs) { fs.textContent = 'My account'; fs.setAttribute('href', '/account/'); fs.onclick = null; }
   }
 } catch (e) {}
 

@@ -298,12 +298,12 @@ body {
 <script src="../capplan-auth.js"></script>
 <script>
 (async function() {
-  // Gate: require any active suite (business or personal) or active trial.
+  // Gate: Business subscribers (trial or paid) only.
   // Redirect unauthenticated users and those without access to the landing page.
   if (typeof CapPlanAuth === 'undefined') return; // fail open if auth not loaded
   try {
     const suites = await CapPlanAuth.getActiveSuites();
-    if (!suites || suites.length === 0) {
+    if (!suites || suites.indexOf('business') === -1) {
       // Not authenticated or no active suite — send to landing page
       window.location.replace('/');
     }
