@@ -27,6 +27,7 @@ h1{font:700 28px/1.2 'Playfair Display',Georgia,serif;margin:0 0 6px}
 .go:disabled{opacity:.6;cursor:wait}
 .fine{text-align:center;color:var(--mute);font-size:12.5px;margin-top:12px}
 .err{color:#b3261e;font-size:13px;text-align:center;margin-top:10px;min-height:18px}
+[hidden]{display:none!important}
 .tabs{display:flex;gap:8px;margin-bottom:18px}
 .tab{flex:1;padding:10px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
 .tab[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
@@ -71,6 +72,8 @@ var q = new URLSearchParams(location.search);
 var st = { suite: q.get('suite')==='personal' ? 'personal' : 'business',
            billing: (q.get('plan')==='monthly') ? 'monthly' : 'annual',   // annual is the better value, so it leads
            edition: null };
+var OFFER = { business:{p:'$199',per:'first year, then $360 a year',save:'Save $161'}, personal:{p:'$52',per:'first year, then $120 a year',save:'Save $68'} };
+st.offer = (q.get('offer')==='trial');   // trial-subscriber first-year price; the server checks you are on a live trial
 var onlyOne = q.get('suite')==='personal' || q.get('suite')==='business';
 
 function $(id){return document.getElementById(id);}
@@ -80,8 +83,13 @@ function draw(){
   document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-pressed', t.dataset.suite===st.suite); });
   $('tabs').hidden = onlyOne;
   $('plantitle').textContent = P.label;
-  $('edcard').hidden = st.suite!=='business' || !!CapPlanAuth.getEdition();
+  $('edcard').hidden = st.offer || st.suite!=='business' || !!CapPlanAuth.getEdition();
   document.querySelectorAll('[data-ed]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.ed===st.edition); });
+  if(st.offer){
+    var O=OFFER[st.suite];
+    $('plans').innerHTML = '<div class="opt" aria-pressed="true"><small>Trial subscriber offer<span class="save">'+O.save+'</span></small><b>'+O.p+'</b><small>'+O.per+'</small></div>';
+    return;
+  }
   $('plans').innerHTML = ['monthly','annual'].map(function(k){
     var d=P[k];
     return '<button class="opt" data-b="'+k+'" aria-pressed="'+(st.billing===k)+'"><small>'+(k==='annual'?'Annual':'Monthly')+(d.save?'<span class="save">'+d.save+'</span>':'')+'</small><b>'+d.p+'</b><small>'+d.per+'</small></button>';
@@ -94,13 +102,15 @@ document.querySelectorAll('[data-ed]').forEach(function(b){ b.onclick=function()
 $('go').onclick = async function(){
   var err=$('err'); err.textContent='';
   var suiteId='personal';
-  if(st.suite==='business'){
+  if(st.offer){
+    suiteId = st.suite==='business' ? 'business_trial' : 'personal_trial';
+  } else if(st.suite==='business'){
     var ed = CapPlanAuth.getEdition() || st.edition;
     if(!ed){ err.textContent='Please choose an edition first.'; return; }
     suiteId = ed==='intl' ? 'business_intl' : 'business_us';
   }
   this.disabled=true; this.textContent='One moment…';
-  try { await CapPlanAuth.checkoutExisting(suiteId, st.billing); }
+  try { await CapPlanAuth.checkoutExisting(suiteId, st.offer ? 'annual' : st.billing); }
   catch(e){ this.disabled=false; this.textContent='Continue to payment'; err.textContent = (e && /sign in|401/i.test(e.message)) ? 'Please sign in again.' : 'Sorry, we couldn\'t start checkout. Please try again.'; }
 };
 
@@ -108,8 +118,8 @@ $('go').onclick = async function(){
   var signed = !!CapPlanAuth.getIdToken();
   $('acct').textContent = signed ? 'My account' : 'Sign in';
   if(!signed){ $('acct').href='#'; $('acct').onclick=function(e){e.preventDefault(); CapPlanAuth.login();}; }
-  if(signed){ await CapPlanAuth.syncEdition(); }
-  draw();
+  draw();                                   // show the plans straight away
+  if(signed){ try { await CapPlanAuth.syncEdition(); } catch(e){} draw(); }
 })();
 </script>
 </body>

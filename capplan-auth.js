@@ -120,6 +120,8 @@ const CapPlanAuth = (() => {
       sessionStorage.setItem('cp_refresh_token',  tokens.refresh_token || '');
     } catch(e) {}
 
+    try { localStorage.setItem('cp_returning', '1'); } catch(e) {}
+
     // Clean the code from the URL
     const clean = window.location.pathname;
     window.history.replaceState({}, '', clean);
@@ -129,6 +131,29 @@ const CapPlanAuth = (() => {
 
     return tokens;
   }
+
+  // True on a browser where someone has signed in before (a plain flag, no personal data).
+  function _isReturning() {
+    try { return localStorage.getItem('cp_returning') === '1'; } catch(e) { return false; }
+  }
+
+  // A returning visitor in a fresh tab has no session yet. Don't offer them a trial; offer sign-in.
+  function _applyReturning() {
+    try {
+      if (getIdToken() || !_isReturning()) return;
+      const card = document.getElementById('trial-card');
+      if (card) {
+        const lab = card.querySelector('.trial-label'); if (lab) lab.textContent = 'Welcome back';
+        const h = card.querySelector('h3'); if (h) h.textContent = 'Sign in to open your models';
+        const pp = card.querySelector('p'); if (pp) pp.textContent = 'You already have a CapPlan account. Sign in to continue where you left off.';
+        const bt = card.querySelector('.btn-trial'); if (bt) { bt.textContent = 'Sign in \u2192'; bt.onclick = function () { login(); }; }
+        const nt = card.querySelector('.trial-note'); if (nt) nt.textContent = '';
+      }
+      const ht = document.getElementById('hdr-trial'); if (ht) ht.style.display = 'none';
+    } catch(e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _applyReturning);
+  else _applyReturning();
 
   function getAccessToken() {
     try { return sessionStorage.getItem('cp_access_token'); } catch(e) { return null; }
@@ -188,6 +213,14 @@ const CapPlanAuth = (() => {
   async function routeAfterLogin() {
     const idToken = getIdToken();
     if (!idToken) return login();
+
+    // Came from an email link (?signin=1): go back to the page they clicked, now signed in.
+    let back = null;
+    try { back = sessionStorage.getItem('cp_return'); sessionStorage.removeItem('cp_return'); } catch(e) {}
+    if (back && /^\/[A-Za-z0-9_\-\/\.]*$/.test(back) && back.indexOf('//') === -1) {
+      window.location.replace(back);
+      return new Promise(() => {});
+    }
 
     const claims = decodeJWT(idToken);
     const userId = claims?.sub;
@@ -477,7 +510,7 @@ const CapPlanAuth = (() => {
     _showGate(info,
       trialOver ? 'Your free trial has ended' : 'Subscribe to open this model',
       trialOver
-        ? 'Your free trial has ended. Subscribe to keep using all ' + (info.suite === 'personal' ? '9' : '13') + ' models. The first model stays free.'
+        ? 'Your free trial has ended. Subscribe to keep using all ' + (info.suite === 'personal' ? '9' : '13') + ' models. The first model stays free. Anything you saved stays in this browser on this device, and opens again when you subscribe.'
         : 'This model is part of the ' + info.label + ' subscription. Start a free trial from your account page or subscribe now.',
       true);
     return false;
@@ -500,6 +533,9 @@ const CapPlanAuth = (() => {
     const idToken = getIdToken();
     if (!idToken) {
       _setPending({ suiteId });
+      // Someone who has signed in on this browser before already has an account: send them to
+      // sign in, not to a second sign-up. (If this suite has no trial yet it starts after sign-in.)
+      if (_isReturning()) return login(email);
       return signUp(email);   // returns to /account/, where handleCallback finishes the job
     }
 
@@ -602,6 +638,18 @@ const CapPlanAuth = (() => {
       return [];
     }
   }
+
+  // Email links use ?signin=1: a new tab has no session, so sign the person in first
+  // (Auth0 skips the password if they are still signed in there), then return to this page.
+  (function () {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('signin') === '1' && !q.get('code') && !getIdToken()) {
+        sessionStorage.setItem('cp_return', window.location.pathname);
+        login();
+      }
+    } catch (e) {}
+  })();
 
   // ── Public API ────────────────────────────────────────────────────────────
   return {
