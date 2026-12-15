@@ -62,7 +62,7 @@ const CapPlanAuth = (() => {
   function signUp(email = '') {
     const params = { screen_hint: 'signup' };
     if (email) params.login_hint = email;
-    window.location.href = buildAuthorizeURL(params);
+    window.location.replace(buildAuthorizeURL(params));   // replace: the page we left is not a Back-button stop
     // Returns a Promise that never resolves (navigation happens)
     return new Promise(() => {});
   }
@@ -73,7 +73,7 @@ const CapPlanAuth = (() => {
   function login(email = '') {
     const params = {};
     if (email) params.login_hint = email;
-    window.location.href = buildAuthorizeURL(params);
+    window.location.replace(buildAuthorizeURL(params));
     return new Promise(() => {});
   }
 
@@ -192,6 +192,13 @@ const CapPlanAuth = (() => {
   async function _runPending() {
     const plan = _takePending();
     if (!plan || !plan.suiteId) return;
+    // A trial started from an edition page should end on that edition's model list.
+    if (!plan.billing) {
+      const dest = plan.suiteId === 'business_us'   ? '/business/us/'
+                 : plan.suiteId === 'business_intl' ? '/business/international/'
+                 : plan.suiteId === 'personal'      ? '/personal/' : null;
+      if (dest) { try { sessionStorage.setItem('cp_return', dest); } catch(e) {} }
+    }
     try {
       if (plan.billing) await startCheckout(plan.suiteId, plan.billing);  // redirects to Stripe
       else              await startTrial(plan.suiteId);
