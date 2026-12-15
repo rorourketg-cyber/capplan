@@ -99,6 +99,9 @@ img{max-width:100%}
 .q-label{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--teal-mid);margin-bottom:3px}
 .q-text{font-family:'Playfair Display',Georgia,serif;font-size:16px;color:var(--t1)}
 .q-choices{padding:10px;display:flex;flex-direction:column;gap:7px}
+.fnav{flex-basis:100%;display:flex;gap:10px;margin-bottom:6px}
+.fn-btn{background:#fff;border:1px solid #d5dbe5;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;color:#2E7D52;cursor:pointer;font-family:inherit}
+.fn-btn:hover{background:#e8f3ec}
 .choice-btn{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;text-align:left;transition:border-color .14s,background .14s,box-shadow .14s;width:100%}
 .choice-btn:hover{border-color:var(--teal-mid);background:var(--teal-soft);box-shadow:0 2px 8px rgba(46,125,82,0.09)}
 .ch-icon{font-size:20px;flex-shrink:0;margin-top:1px}
@@ -440,6 +443,7 @@ var TREE = {
 };
 
 var PATH = [];
+var ALSO_FROM = null;   // set while a model from "Also worth considering" is on screen
 var CURRENT = 'root';
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -477,7 +481,7 @@ function render(){
   renderSteps();
   renderBC();
   var isResult = typeof CURRENT==='string' && MODELS[CURRENT];
-  document.getElementById('start-over').style.display = PATH.length>0?'block':'none';
+  document.getElementById('start-over').style.display='none';
   if(isResult) renderResult(MODELS[CURRENT]);
   else renderQuestion(TREE[CURRENT]);
 }
@@ -497,8 +501,9 @@ function renderSteps(){
 
 function renderBC(){
   var bc=document.getElementById('bc');
-  if(PATH.length===0){bc.innerHTML='';return;}
-  var parts=['<span class="bc-item" onclick="restart()">Home</span>'];
+  if(PATH.length===0 && !ALSO_FROM){bc.innerHTML='';return;}
+  if(ALSO_FROM){bc.innerHTML='<div class="fnav"><button type="button" class="fn-btn" onclick="goBack()">&#8592; Back</button><button type="button" class="fn-btn" onclick="restart()">Start over</button></div>';return;}
+  var parts=['<div class="fnav"><button type="button" class="fn-btn" onclick="goBack()">&#8592; Back</button><button type="button" class="fn-btn" onclick="restart()">Start over</button></div>','<span class="bc-item" onclick="restart()">Home</span>'];
   PATH.forEach(function(step,i){
     var node=TREE[step.nodeId];
     var choice=node.choices[step.choiceIdx];
@@ -571,6 +576,7 @@ function choose(nodeId,choiceIdx,next){
 }
 
 function goBack(pathIdx){
+  if(ALSO_FROM){CURRENT=ALSO_FROM;ALSO_FROM=null;render();return;}
   if(pathIdx===undefined){if(PATH.length)PATH.pop();}
   else{PATH=PATH.slice(0,pathIdx);}
   CURRENT=PATH.length===0?'root':(function(){
@@ -580,9 +586,10 @@ function goBack(pathIdx){
   render();
 }
 
-function restart(){PATH=[];CURRENT='root';render();}
+function restart(){PATH=[];CURRENT='root';ALSO_FROM=null;render();}
 
 function showModel(modelId){
+  if(!ALSO_FROM) ALSO_FROM=CURRENT;
   CURRENT=modelId;
   renderResult(MODELS[modelId]);
 }

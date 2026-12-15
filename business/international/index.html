@@ -72,6 +72,9 @@ a{color:inherit;text-decoration:none}
 .finder-inner{max-width:780px;margin:0 auto}
 .finder-headline{font-family:Georgia,serif;font-size:22px;font-weight:700;color:var(--t1);margin-bottom:6px}
 .finder-sub{font-size:15px;color:var(--t2);margin-bottom:28px}
+.fnav{flex-basis:100%;display:flex;gap:10px;margin-bottom:6px}
+.fn-btn{background:#fff;border:1px solid #d5dbe5;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;color:#1B3F6E;cursor:pointer;font-family:inherit}
+.fn-btn:hover{background:#e8eef7}
 .breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--t3);flex-wrap:wrap}
 .bc-item{color:var(--acc-mid);cursor:pointer}
 .bc-item:hover{text-decoration:underline}
@@ -79,9 +82,7 @@ a{color:inherit;text-decoration:none}
 
 /* STEP PANEL */
 .step-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(27,63,110,0.07)}
-.step-close{position:absolute;top:10px;right:12px;width:28px;height:28px;border-radius:50%;border:1px solid #d5dbe5;background:#fff;color:#1B3F6E;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.step-close:hover{background:#e8eef7}
-.step-header{position:relative;background:var(--blue);color:#fff;padding:18px 24px}
+.step-header{background:var(--blue);color:#fff;padding:18px 24px}
 .step-label{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.65);margin-bottom:4px}
 .step-q{font-family:Georgia,serif;font-size:18px;font-weight:700}
 .step-sub{font-size:13px;color:rgba(255,255,255,0.75);margin-top:4px}
@@ -422,7 +423,6 @@ function renderFinder(){
 
   var stepNum = path.length + 1;
   var html = '<div class="step-header">';
-  if(path.length) html += '<button type="button" class="step-close" onclick="resetFinder()" aria-label="Collapse back to the first question" title="Collapse"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 9l4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   html += '<div class="step-label">Step '+stepNum+' of 2</div>';
   html += '<div class="step-q">'+esc(node.q)+'</div>';
   if(node.sub) html += '<div class="step-sub">'+esc(node.sub)+'</div>';
@@ -505,7 +505,7 @@ function renderResult(mid, el, isAlso){
 
 function showAlso(mid){
   renderResult(mid, document.getElementById('finder'), true);
-  document.getElementById('bc').style.display = 'none';
+  var bc = document.getElementById('bc'); bc.style.display='flex'; bc.innerHTML='<div class="fnav"><button type="button" class="fn-btn" onclick="renderFinder()">&#8592; Back</button><button type="button" class="fn-btn" onclick="resetFinder()">Start over</button></div>';
 }
 
 function goBack(){
@@ -516,7 +516,7 @@ function goBack(){
 function renderBreadcrumb(el){
   if(!path.length){el.style.display='none';return;}
   el.style.display='flex';
-  var html='<span class="bc-item" onclick="resetFinder()">Start</span>';
+  var html='<div class="fnav"><button type="button" class="fn-btn" onclick="goBack()">&#8592; Back</button><button type="button" class="fn-btn" onclick="resetFinder()">Start over</button></div>'+'<span class="bc-item" onclick="resetFinder()">Start</span>';
   path.forEach(function(s,i){
     html+='<span class="bc-sep">&#8250;</span>';
     if(i<path.length-1) html+='<span class="bc-item" onclick="goToStep('+i+')">'+esc(s.title)+'</span>';
