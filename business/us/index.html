@@ -470,6 +470,17 @@ async function _initPage(){
       // Finder copy
       document.getElementById('finder-title').textContent='Open a model';
       document.getElementById('finder-sub').textContent='Choose a decision type to open the right model — your subscription covers all 13.';
+      // A trial says so, with the days left (not "Active")
+      try{
+        var _st=await CapPlanAuth.getSubscriberState('business');
+        if(_st && /^trial/.test(_st.state) && _st.trialEndsAt){
+          var _d=Math.max(1,Math.ceil((new Date(_st.trialEndsAt)-new Date())/86400000));
+          var _chip=document.querySelector('.mbr-status'); if(_chip) _chip.innerHTML='Business US Suite &mdash; Free trial, '+_d+(_d===1?' day':' days')+' left';
+          var _p=document.querySelector('#mbr-banner p'); if(_p) _p.textContent='Use the finder or browse the full model list — your free trial covers all 13 models.';
+          document.getElementById('finder-sub').textContent='Choose a decision type to open the right model — your free trial covers all 13.';
+        }
+      }catch(e){}
+
       // Hide trial + pricing
       document.getElementById('trial-card').style.display='none';
       document.getElementById('pricing-card').style.display='none';
@@ -650,5 +661,6 @@ function onBillingToggle(){
 
 initPage();
 </script>
+<script src="/capplan-support.js" defer></script>
 </body>
 </html>

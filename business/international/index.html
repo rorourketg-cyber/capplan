@@ -393,6 +393,11 @@ async function _initPage(){
       // Finder copy
       document.getElementById('finder-headline').textContent = 'Open a model';
       document.getElementById('finder-sub').textContent = 'Choose a decision type and open the model — your subscription covers all 13 models.';
+      try{
+        var _st=await CapPlanAuth.getSubscriberState('business');
+        if(_st && /^trial/.test(_st.state)) document.getElementById('finder-sub').textContent = 'Choose a decision type and open the model — your free trial covers all 13 models.';
+      }catch(e){}
+
 
       // Hide pricing
       document.getElementById('pricing-section').style.display = 'none';
@@ -570,5 +575,6 @@ function onBillingToggle(){
 /* ── START ─────────────────────────────────────────────────── */
 initPage();
 </script>
+<script src="/capplan-support.js" defer></script>
 </body>
 </html>
