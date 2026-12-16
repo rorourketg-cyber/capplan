@@ -297,24 +297,24 @@ a{color:inherit;text-decoration:none}
 <script src="../../capplan-auth.js"></script>
 <script>
 var SUITE_ID = 'business_intl';
-var FREE_MODEL_FILE = '../../capplan_model1.html';
+var FREE_MODEL_FILE = 'intl_model1.html';
 var billing = 'monthly';
 var isMember = false; // set true after auth check confirms active subscription
 
 var MODELS = {
-  M1: {id:'M1', file:'../../capplan_model1.html',  title:'Asset Purchase Analysis',       tagline:'Does this capital investment meet our required return?',              desc:'Full investment appraisal using classical depreciation (SL, DDB, or SYD): NPV, benefit-cost ratio, IRR, and payback. Choose your depreciation method and currency.', free:true,  methods:['SL','DDB','SYD'], also:['M2','M12','M13']},
-  M2: {id:'M2', file:'../../capplan_model2.html',  title:'Which Option?',                 tagline:'Which asset option delivers the best return on investment?',          desc:'Compares multiple options on NPV. Choose SL, DDB, or SYD per run. Supports all 9 currencies.', free:false, methods:['SL','DDB','SYD'], also:['M1','M4']},
-  M3: {id:'M3', file:'../../capplan_model3.html',  title:'Replace This Asset?',           tagline:'Does replacing this asset now make financial sense?',                 desc:'Calculates the NPV of replacing an existing asset using classical depreciation. Supports all 9 currencies.', free:false, methods:['SL','DDB','SYD'], also:['M4','M5']},
-  M4: {id:'M4', file:'../../capplan_model4.html',  title:'Which Replacement?',            tagline:'Which replacement option gives us the best financial outcome?',       desc:'Compares multiple replacement options against your current asset on an NPV basis. SL, DDB, or SYD.', free:false, methods:['SL','DDB','SYD'], also:['M3','M5']},
-  M5: {id:'M5', file:'../../capplan_model5.html',  title:'Optimal Replacement Year',      tagline:'What is the optimal year to replace this asset?',                    desc:'Finds the year that minimises equivalent annual cost, balancing declining capital cost against rising operating cost.', free:false, methods:['SL','DDB','SYD'], also:['M3','M4']},
-  M6: {id:'M6', file:'../../capplan_model6.html',  title:'Minimum Lease Payment',         tagline:'What is the minimum lease payment that covers our costs?',           desc:"Calculates the minimum annual lease payment that recovers the lessor's cost including tax shields at a target return.", free:false, methods:['SL'], also:['M7','M8']},
-  M7: {id:'M7', file:'../../capplan_model7.html',  title:'Minimum Hourly Rate',           tagline:'What is the minimum rate we need to charge per hour?',               desc:'Calculates the minimum charge-out rate per hour to recover the cost of an asset at a target return, including operating costs.', free:false, methods:['SL','DDB','SYD'], also:['M6','M8']},
-  M8: {id:'M8', file:'../../capplan_model8.html',  title:'Minimum Tender Price',          tagline:'What is the minimum we should quote on this contract?',              desc:'Calculates the minimum contract price for work performed with an asset, ensuring full cost recovery at a target return.', free:false, methods:['SL','DDB','SYD'], also:['M6','M7']},
-  M9: {id:'M9', file:'../../capplan_model9.html',  title:'Lease vs Purchase',             tagline:'Should we lease or purchase this asset?',                            desc:'Compares the after-tax present value of leasing versus purchasing, and calculates the pre-tax implied lease rate.', free:false, methods:['SL','DDB','SYD'], also:['M10','M11']},
-  M10:{id:'M10',file:'../../capplan_model10.html', title:'Sale and Leaseback',            tagline:'Does selling and leasing back this asset make financial sense?',     desc:'Calculates whether a sale and leaseback creates value, weighing cash released against forfeited tax shields and lease obligations.', free:false, methods:['SL'], also:['M9','M11']},
-  M11:{id:'M11',file:'../../capplan_model11.html', title:'Implied Cost of Leasing',       tagline:'What is this lease actually costing us as a financing rate?',        desc:'Finds the pre-tax financing rate embedded in the lease by comparing lease cash flows to the purchase alternative.', free:false, methods:['SL','DDB','SYD'], also:['M9','M10']},
-  M12:{id:'M12',file:'../../capplan_model12.html', title:'Minimum Selling Price',         tagline:'What is the minimum we should accept if we sell this asset?',        desc:'Calculates the minimum acceptable sale price for an asset you own, accounting for tax shields already claimed and your target return.', free:false, methods:['SL','DDB','SYD'], also:['M13','M1']},
-  M13:{id:'M13',file:'../../capplan_model13.html', title:'Maximum Purchase Price',        tagline:'What is the maximum we should pay for this asset?',                  desc:'Calculates the maximum you should pay for an asset and earn your target return, using depreciation and salvage value analytically.', free:false, methods:['SL','DDB','SYD'], also:['M12','M1']},
+  M1: {id:'M1', file:'intl_model1.html',  title:'Asset Purchase Analysis',       tagline:'Does this capital investment meet our required return?',              desc:'Full investment appraisal using classical depreciation (SL, DDB, or SYD): NPV, benefit-cost ratio, IRR, and payback. Choose your depreciation method and currency.', free:true,  methods:['SL','DDB','SYD'], also:['M2','M12','M13']},
+  M2: {id:'M2', file:'intl_model2.html',  title:'Which Option?',                 tagline:'Which asset option delivers the best return on investment?',          desc:'Compares multiple options on NPV. Choose SL, DDB, or SYD per run. Supports all 9 currencies.', free:false, methods:['SL','DDB','SYD'], also:['M1','M4']},
+  M3: {id:'M3', file:'intl_model3.html',  title:'Replace This Asset?',           tagline:'Does replacing this asset now make financial sense?',                 desc:'Calculates the NPV of replacing an existing asset using classical depreciation. Supports all 9 currencies.', free:false, methods:['SL','DDB','SYD'], also:['M4','M5']},
+  M4: {id:'M4', file:'intl_model4.html',  title:'Which Replacement?',            tagline:'Which replacement option gives us the best financial outcome?',       desc:'Compares multiple replacement options against your current asset on an NPV basis. SL, DDB, or SYD.', free:false, methods:['SL','DDB','SYD'], also:['M3','M5']},
+  M5: {id:'M5', file:'intl_model5.html',  title:'Optimal Replacement Year',      tagline:'What is the optimal year to replace this asset?',                    desc:'Finds the year that minimises equivalent annual cost, balancing declining capital cost against rising operating cost.', free:false, methods:['SL','DDB','SYD'], also:['M3','M4']},
+  M6: {id:'M6', file:'intl_model6.html',  title:'Minimum Lease Payment',         tagline:'What is the minimum lease payment that covers our costs?',           desc:"Calculates the minimum annual lease payment that recovers the lessor's cost including tax shields at a target return.", free:false, methods:['SL'], also:['M7','M8']},
+  M7: {id:'M7', file:'intl_model7.html',  title:'Minimum Hourly Rate',           tagline:'What is the minimum rate we need to charge per hour?',               desc:'Calculates the minimum charge-out rate per hour to recover the cost of an asset at a target return, including operating costs.', free:false, methods:['SL','DDB','SYD'], also:['M6','M8']},
+  M8: {id:'M8', file:'intl_model8.html',  title:'Minimum Tender Price',          tagline:'What is the minimum we should quote on this contract?',              desc:'Calculates the minimum contract price for work performed with an asset, ensuring full cost recovery at a target return.', free:false, methods:['SL','DDB','SYD'], also:['M6','M7']},
+  M9: {id:'M9', file:'intl_model9.html',  title:'Lease vs Purchase',             tagline:'Should we lease or purchase this asset?',                            desc:'Compares the after-tax present value of leasing versus purchasing, and calculates the pre-tax implied lease rate.', free:false, methods:['SL','DDB','SYD'], also:['M10','M11']},
+  M10:{id:'M10',file:'intl_model10.html', title:'Sale and Leaseback',            tagline:'Does selling and leasing back this asset make financial sense?',     desc:'Calculates whether a sale and leaseback creates value, weighing cash released against forfeited tax shields and lease obligations.', free:false, methods:['SL'], also:['M9','M11']},
+  M11:{id:'M11',file:'intl_model11.html', title:'Implied Cost of Leasing',       tagline:'What is this lease actually costing us as a financing rate?',        desc:'Finds the pre-tax financing rate embedded in the lease by comparing lease cash flows to the purchase alternative.', free:false, methods:['SL','DDB','SYD'], also:['M9','M10']},
+  M12:{id:'M12',file:'intl_model12.html', title:'Minimum Selling Price',         tagline:'What is the minimum we should accept if we sell this asset?',        desc:'Calculates the minimum acceptable sale price for an asset you own, accounting for tax shields already claimed and your target return.', free:false, methods:['SL','DDB','SYD'], also:['M13','M1']},
+  M13:{id:'M13',file:'intl_model13.html', title:'Maximum Purchase Price',        tagline:'What is the maximum we should pay for this asset?',                  desc:'Calculates the maximum you should pay for an asset and earn your target return, using depreciation and salvage value analytically.', free:false, methods:['SL','DDB','SYD'], also:['M12','M1']},
 };
 
 var TREE = {
@@ -468,7 +468,7 @@ function renderResult(mid, el, isAlso){
     alsoHtml = '<div class="also-suite"><div class="also-label">Also in Full Suite</div><div class="also-chips">';
     m.also.forEach(function(aid){
       var am = MODELS[aid];
-      if(am) alsoHtml += '<button class="also-chip" onclick="showAlso(\''+aid+'\')"><span class="chip-id">'+esc(am.id)+'</span> '+esc(am.title)+'</button>';
+      if(am) alsoHtml += '<button class="also-chip" onclick="showAlso(\''+aid+'\')">'+esc(am.title)+'</button>';
     });
     alsoHtml += '</div></div>';
   }
@@ -495,8 +495,7 @@ function renderResult(mid, el, isAlso){
   el.innerHTML =
     '<div class="result-card">'+
     '<div class="result-card-header">'+
-    '<span class="model-badge">'+esc(m.id)+'</span>'+
-    '<div><div class="model-name">'+esc(m.title)+'</div>'+
+        '<div><div class="model-name">'+esc(m.title)+'</div>'+
     '<div class="model-tagline">'+esc(m.tagline)+'</div></div>'+
     '</div>'+
     '<div class="result-body">'+
