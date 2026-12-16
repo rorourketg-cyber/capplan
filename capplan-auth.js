@@ -370,29 +370,36 @@ const CapPlanAuth = (() => {
     if (changed) _pushEdition(ed);
   }
   // Save the choice on the account so it follows the subscriber to other devices (best effort).
-  function _pushEdition(ed) {
+  async function _pushEdition(ed) {
     try {
       const t = getIdToken();
       if (!t) return;
-      fetch('/api/edition', { method: 'POST',
+      await fetch('/api/edition', { method: 'POST',
         headers: { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ edition: ed }) }).catch(function () {});
+        body: JSON.stringify({ edition: ed }) });
     } catch(e) {}
   }
-  /** Signed in with no local choice yet: fetch the one saved on the account. Resolves to the edition or null. */
+  /**
+   * Keep this browser and the account in step. Signed in:
+   *  - this browser knows the edition but the account does not (or differs) → save it to the account;
+   *  - this browser has no local choice → take the one saved on the account.
+   * Resolves to the edition or null.
+   */
   async function syncEdition() {
     try {
       const have = getEdition();
       const t = getIdToken();
       if (!t) return have;
+      let saved = null;
+      try {
+        const r = await fetch('/api/edition', { headers: { 'Authorization': 'Bearer ' + t } });
+        if (r.ok) { const d = await r.json(); if (d && (d.edition === 'us' || d.edition === 'intl')) saved = d.edition; }
+      } catch(e) {}
       if (have) {
-        if (!sessionStorage.getItem('cp_edition_pushed')) { sessionStorage.setItem('cp_edition_pushed', '1'); _pushEdition(have); }
+        if (saved !== have) await _pushEdition(have);
         return have;
       }
-      const r = await fetch('/api/edition', { headers: { 'Authorization': 'Bearer ' + t } });
-      if (!r.ok) return null;
-      const d = await r.json();
-      if (d && (d.edition === 'us' || d.edition === 'intl')) { try { localStorage.setItem('cp_edition', d.edition); } catch(e) {} return d.edition; }
+      if (saved) { try { localStorage.setItem('cp_edition', saved); } catch(e) {} return saved; }
     } catch(e) {}
     return null;
   }
@@ -412,6 +419,9 @@ const CapPlanAuth = (() => {
     const p = window.location.pathname;
     if (p.indexOf('/business/us/') !== -1)            _setEdition('us');
     else if (p.indexOf('/business/international/') !== -1) _setEdition('intl');
+    else return;
+    // On an edition page, signed in: make sure the account remembers the choice (new devices, fresh windows).
+    window.addEventListener('load', function () { try { if (getIdToken()) syncEdition(); } catch(e) {} });
   })();
 
   /** Suite id to use for Business checkout: the remembered edition, else US. */
