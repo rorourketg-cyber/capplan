@@ -627,7 +627,19 @@ const CapPlanAuth = (() => {
     }).then(() => logout());
   }
 
-  function openBillingPortal() {
+  async function openBillingPortal() {
+    // Ask the server for a portal session for this subscriber, so they land straight in their portal.
+    // If that is not possible, fall back to Stripe's own login page.
+    try {
+      const t = getIdToken();
+      if (t) {
+        const r = await fetch('/api/billing-portal', { method: 'POST', headers: { 'Authorization': 'Bearer ' + t } });
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.url) { window.location.href = d.url; return; }
+        }
+      }
+    } catch (e) { /* fall through to the login page */ }
     window.open(STRIPE_PORTAL, '_blank');
   }
 
@@ -693,6 +705,7 @@ const CapPlanAuth = (() => {
     changeEmail,
     deleteAccount,
     openBillingPortal,
+    openPortal: openBillingPortal,
   };
 
 })();

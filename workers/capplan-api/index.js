@@ -57,6 +57,7 @@ export default {
       if (pathname === '/api/delete-account')          return await handleDeleteAccount(request, env);
       if (pathname === '/api/newsletter')              return await handleNewsletter(request, env);
       if (pathname === '/api/edition')                 return await handleEdition(request, env);
+      if (pathname === '/api/billing-portal')          return await handleBillingPortal(request, env);
       return json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error('Unhandled error on', pathname, err && err.stack || err);
@@ -64,6 +65,26 @@ export default {
     }
   },
 };
+
+// ── Billing portal ────────────────────────────────────────────────────────────
+// Opens the Stripe customer portal for the signed-in subscriber, so they do not
+// have to type their email into Stripe's login page.
+
+async function handleBillingPortal(request, env) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const claims = await authenticate(request, env);
+  if (!claims) return json({ error: 'Please sign in again.' }, 401);
+
+  const rows = await getRows(env, claims.sub);
+  const customerId = (rows.find(r => r.stripe_customer_id) || {}).stripe_customer_id;
+  if (!customerId) return json({ error: 'No billing account yet.' }, 404);
+
+  const session = await stripe(env, 'POST', '/billing_portal/sessions', {
+    customer: customerId,
+    return_url: 'https://capplan.online/account/',
+  });
+  return json({ url: session.url });
+}
 
 // ── Checkout ──────────────────────────────────────────────────────────────────
 
