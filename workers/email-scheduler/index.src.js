@@ -33,6 +33,9 @@ const SUITES = {
   personal: 'personal',
 };
 
+// Edition carried by the sign-up id, where there is one.
+const EDITIONS = { business_us: 'us', business_intl: 'intl' };
+
 const TEMPLATES = {
   'Biz_Email_1_Day0_Welcome.html':       BIZ_EMAIL_1,
   'Biz_Email_2_Day7_MidTrial.html':      BIZ_EMAIL_2,
@@ -163,11 +166,15 @@ async function handleWelcome(request, env) {
   // 2. Attach contact details (taken from the verified token)
   const contact = { email: claims.email };
   if (firstName) contact.first_name = firstName;
+  // Sign-up pages pass an edition id (business_us / business_intl): remember the edition on the row now,
+  // so the welcome email below already links to the right models.
+  const edition = EDITIONS[body.suite];
+  if (edition) contact.edition = edition;
   await supa(env, 'PATCH', `subscriptions?${idFilter}`, { Prefer: 'return=minimal' }, contact);
 
   // 3. Read the row back to decide whether the welcome email should go out
   const rows = await (await supa(env, 'GET',
-    `subscriptions?${idFilter}&select=state,trial_ends_at,unsubscribe_token,unsubscribed,email_day_0_sent`)).json();
+    `subscriptions?${idFilter}&select=state,trial_ends_at,unsubscribe_token,unsubscribed,email_day_0_sent,edition`)).json();
   const row = rows[0];
   if (!row) return json({ error: 'Trial row missing' }, 500);
 
@@ -177,7 +184,7 @@ async function handleWelcome(request, env) {
 
   await sendTrialEmail(env, {
     user_id: userId, suite, email: claims.email, first_name: firstName,
-    trial_ends_at: row.trial_ends_at, unsubscribe_token: row.unsubscribe_token,
+    trial_ends_at: row.trial_ends_at, unsubscribe_token: row.unsubscribe_token, edition: row.edition,
   }, 0);
   await markEmailSent(env, userId, suite, 0);
 
@@ -200,7 +207,8 @@ async function sendTrialEmail(env, row, day) {
     : '';
 
   const html = buildEmail(templateFor(row.suite, day), {
-    first_name:        row.first_name || 'there',
+    models_url:        modelsUrlFor(row),
+    edition_line:      editionLineFor(row),
     trial_end_date:    trialEndDate,
     unsubscribe_token: row.unsubscribe_token || '',
   });
@@ -215,6 +223,21 @@ async function sendTrialEmail(env, row, day) {
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   });
+}
+
+// Where "Go to your models" should land: the subscriber's own edition when we know it.
+function modelsUrlFor(row) {
+  if (row.suite === 'personal') return `${SITE}/personal/?signin=1`;
+  if (row.edition === 'intl')   return `${SITE}/business/international/?signin=1`;
+  if (row.edition === 'us')     return `${SITE}/business/us/?signin=1`;
+  return `${SITE}/business/?signin=1`;
+}
+
+// One line in the Day 0 Business email that matches the subscriber's edition.
+function editionLineFor(row) {
+  if (row.edition === 'intl') return 'International edition: straight-line and reducing balance depreciation, adaptable to major currencies and every jurisdiction';
+  if (row.edition === 'us')   return 'US edition: MACRS depreciation with bonus depreciation and Section 179 expensing built into every model';
+  return 'Your choice of the US edition (MACRS) or the International edition (any currency or jurisdiction)';
 }
 
 function buildEmail(templateName, vars) {
@@ -296,7 +319,7 @@ async function findTrialsAtDay(env, day) {
     + `&email_day_${day}_sent=eq.false`
     + `&unsubscribed=eq.false`
     + `&email=not.is.null`
-    + `&select=user_id,suite,email,first_name,trial_ends_at,unsubscribe_token`;
+    + `&select=user_id,suite,email,first_name,trial_ends_at,unsubscribe_token,edition`;
 
   return (await supa(env, 'GET', q)).json();
 }

@@ -381,7 +381,7 @@ button { cursor: pointer; font-family: inherit; }
       <a href="../index.html#how">How it works</a>
       <a href="../index.html#decisions">Models</a>
       <a href="../index.html#pricing">Pricing</a>
-      <a href="#" style="color:var(--fg2)">Sign in</a>
+      <a href="#" id="nav-signin" style="color:var(--fg2)" onclick="if(window.CapPlanAuth){CapPlanAuth.login();}return false">Sign in</a>
     </div>
   </div>
 </nav>
@@ -501,3 +501,12 @@ button { cursor: pointer; font-family: inherit; }
 
 <script src="../capplan-auth.js"></script>
 <script src="../capplan-status-banner.js"></script>
+<script>
+// Signed-in visitors see "My account" instead of "Sign in"
+try {
+  if (typeof CapPlanAuth !== 'undefined' && CapPlanAuth.getIdToken()) {
+    var ns = document.getElementById('nav-signin');
+    ns.textContent = 'My account'; ns.setAttribute('href', '/account/'); ns.onclick = null;
+  }
+} catch (e) {}
+</script>
