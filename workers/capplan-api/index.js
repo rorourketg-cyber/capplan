@@ -37,6 +37,14 @@ const PRICES = {
   'price_1UkUQkPnu63aqS4g1VkFZRuE': { key: 'personal_bundle', suite: 'personal', period: 'annual', offer: 'bundle' },
 };
 
+// First-year trial offer: the checkout bills the REGULAR annual price with a one-time coupon,
+// so the subscription renews at the regular rate. (The $199 / $52 catalog prices are only
+// used as the offer's identifiers; they are never billed.)
+const TRIAL_OFFERS = {
+  'price_1UkUK7Pnu63aqS4gG2GiY1YV': { regular: 'price_1UL2nYPnu63aqS4gXOgVpPz3', coupon: 'capplan-trial-business-year1', off: 16100 }, // 360 - 199
+  'price_1UkQpfPnu63aqS4g1JCxW7iR': { regular: 'price_1UKhWDPnu63aqS4gukWsbyY4', coupon: 'capplan-trial-personal-year1', off: 6800 },  // 120 - 52
+};
+
 const TRIAL_STATES = ['trial_active', 'trial_expiring'];
 const PAID_STATES  = ['paid_monthly', 'paid_annual', 'paid_cancelled'];
 
@@ -102,17 +110,28 @@ async function handleCheckout(request, env) {
     }
   }
 
+  // Trial offer: regular price + one-time coupon (see TRIAL_OFFERS).
+  let linePrice = priceId;
+  let discount = null;
+  const trialOffer = info.offer === 'trial' ? TRIAL_OFFERS[priceId] : null;
+  if (trialOffer) {
+    await ensureCoupon(env, trialOffer.coupon, trialOffer.off);
+    linePrice = trialOffer.regular;
+    discount = trialOffer.coupon;
+  }
+
   const session = await stripe(env, 'POST', '/checkout/sessions', {
     mode: 'subscription',
     customer: customerId,
     client_reference_id: userId,
-    'line_items[0][price]': priceId,
+    'line_items[0][price]': linePrice,
     'line_items[0][quantity]': 1,
+    ...(discount ? { 'discounts[0][coupon]': discount } : {}),
     'metadata[auth0_user_id]': userId,
     'metadata[suite]': info.suite,
     'subscription_data[metadata][auth0_user_id]': userId,
     'subscription_data[metadata][suite]': info.suite,
-    allow_promotion_codes: 'true',
+    ...(discount ? {} : { allow_promotion_codes: 'true' }),
     success_url: `${SITE}/account/?checkout=success&suite=${info.suite}`,
     cancel_url:  `${SITE}/${info.suite}-editions.html`,
   });
@@ -380,6 +399,19 @@ async function supa(env, method, path, extraHeaders = {}, body) {
   });
   if (!resp.ok) throw new Error(`Supabase ${method} ${path.split('?')[0]} failed ${resp.status}: ${await resp.text()}`);
   return resp;
+}
+
+// Create the first-year coupon once; later calls find it. $ off, one billing period only.
+async function ensureCoupon(env, id, amountOffCents) {
+  const r = await fetch(`https://api.stripe.com/v1/coupons/${id}`, {
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+  });
+  if (r.ok) return;
+  if (r.status !== 404) throw new Error(`Stripe coupon lookup failed ${r.status}`);
+  await stripe(env, 'POST', '/coupons', {
+    id, amount_off: String(amountOffCents), currency: 'usd', duration: 'once',
+    name: 'Trial subscriber: first year',
+  });
 }
 
 async function stripe(env, method, path, params) {
