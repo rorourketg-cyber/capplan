@@ -23,9 +23,17 @@ const PER_EMAIL_4 = "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"
  *   GET  /api/email/unsubscribe  Shows a confirm page (so mail scanners that pre-fetch links don't unsubscribe anyone).
  *   POST /api/email/unsubscribe  Performs the unsubscribe (also used by the one-click List-Unsubscribe header).
  *
+ *   GET  /api/email/test-send    A small form for sending any trial email now (Day 0, 7, 12 or 14) to a test address.
+ *   POST /api/email/test-send    Does the send. Needs the X-Admin-Key header, and the address must be one of the
+ *                                test addresses (see TEST_EMAIL_BASE). Never marks an email as sent, so it can be
+ *                                repeated, and it never touches the daily cron's records.
+ *
  * Cron (daily 08:00 UTC): sends the Day 7, 12 and 14 emails to trials that started that many days ago.
  *
  * Worker secrets:  RESEND_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY
+ *                  ADMIN_KEY, TEST_EMAIL_BASE  (test sending stays switched off until both are set;
+ *                  TEST_EMAIL_BASE is the tester's own address, sent through wrangler secret put so it is never in code.
+ *                  Plus-tagged variants of it, like name+pers1@..., count as test addresses.)
  * Worker vars:     FROM_EMAIL, REPLY_TO  (optional: AUTH0_DOMAIN, AUTH0_CLIENT_ID)
  */
 
@@ -90,6 +98,10 @@ export default {
     if (url.pathname === '/api/email/unsubscribe' &&
         (request.method === 'GET' || request.method === 'POST')) {
       return handleUnsubscribe(request, env, url);
+    }
+    if (url.pathname === '/api/email/test-send' &&
+        (request.method === 'GET' || request.method === 'POST')) {
+      return handleTestSend(request, env);
     }
     return json({ error: 'Not found' }, 404);
   },
@@ -284,6 +296,116 @@ async function sendEmail(env, { to, subject, html, headers }) {
     throw new Error(`Resend error ${resp.status}: ${await resp.text()}`);
   }
   return resp.json();
+}
+
+// ── Test sending (on demand) ──────────────────────────────────────────────────
+// Lets the owner send any trial email to a test row straight away, instead of waiting 7 to 14 days.
+// Three locks: the secrets must be set, the caller must hold ADMIN_KEY, and the address must be a test address.
+
+const TEST_DAYS = [0, 7, 12, 14];
+
+async function handleTestSend(request, env) {
+  if (request.method === 'GET') return testSendPage();
+
+  if (!env.ADMIN_KEY || !env.TEST_EMAIL_BASE) {
+    return json({ error: 'Test sending is not switched on.' }, 503);
+  }
+  if (!(await safeEqual(request.headers.get('X-Admin-Key') || '', env.ADMIN_KEY))) {
+    return json({ error: 'Not allowed.' }, 403);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+  const email = String((body && body.email) || '').trim().toLowerCase();
+  const day   = Number(body && body.day);
+  if (!email) return json({ error: 'Enter an email address.' }, 400);
+  if (!TEST_DAYS.includes(day)) return json({ error: 'Day must be 0, 7, 12 or 14.' }, 400);
+  if (!isTestAddress(env, email)) {
+    return json({ error: 'That is not a test address, so nothing was sent.' }, 403);
+  }
+
+  const suite = body.suite ? SUITES[body.suite] : '';
+  if (body.suite && !suite) return json({ error: 'Unknown suite.' }, 400);
+  const edition = body.edition ? String(body.edition) : '';
+  if (edition && edition !== 'us' && edition !== 'intl') return json({ error: 'Edition must be us or intl.' }, 400);
+
+  const rows = await (await supa(env, 'GET',
+    `subscriptions?email=eq.${encodeURIComponent(email)}`
+    + (suite ? `&suite=eq.${suite}` : '')
+    + `&select=user_id,suite,email,first_name,trial_ends_at,unsubscribe_token,edition,unsubscribed`)).json();
+  if (!rows.length) return json({ error: 'No subscription row for that address. Sign it up first.' }, 404);
+  if (rows.length > 1) {
+    return json({ error: `That address has ${rows.length} rows (${rows.map(r => r.suite).join(', ')}). Choose a suite.` }, 400);
+  }
+
+  const row = rows[0];
+  await sendTrialEmail(env, { ...row, edition: edition || row.edition }, day);
+  // Deliberately no markEmailSent: this is a test send, so the real schedule is left exactly as it was.
+  return json({
+    sent: true, day, suite: row.suite, edition: edition || row.edition || null,
+    note: row.unsubscribed ? 'This row is unsubscribed. The test email was sent anyway.' : undefined,
+  });
+}
+
+// Test addresses are the tester's own address and its +tag variants (name+anything@domain).
+function isTestAddress(env, email) {
+  const [local, domain] = String(email).toLowerCase().split('@');
+  if (!local || !domain) return false;
+  const base = local.split('+')[0];
+  return String(env.TEST_EMAIL_BASE).toLowerCase().split(',').map(s => s.trim()).filter(Boolean).some(b => {
+    const [bl, bd] = b.split('@');
+    return bd === domain && bl.split('+')[0] === base;
+  });
+}
+
+async function safeEqual(a, b) {
+  const enc = new TextEncoder();
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const x = new Uint8Array(da), y = new Uint8Array(db);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+function testSendPage() {
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CapPlan test send</title></head>
+<body style="margin:0;background:#f0f0f4;font-family:Georgia,'Times New Roman',serif;color:#1a1a2e">
+<div style="max-width:480px;margin:48px auto;background:#fff;border:1px solid #e0e0e8;border-radius:4px;padding:32px 36px">
+<h1 style="font-size:22px;margin:0 0 6px">Send a trial email now</h1>
+<p style="font-size:14px;line-height:1.6;color:#555566;margin:0 0 20px">Test addresses only. Nothing here changes the daily schedule.</p>
+<form id="f" style="display:grid;gap:14px;font:15px Georgia,serif">
+<label>Admin key<br><input id="key" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
+<label>Test address<br><input id="email" type="email" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
+<label>Email<br><select id="day" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="0">Day 0 — welcome</option><option value="7">Day 7 — mid-trial</option><option value="12">Day 12 — two days left</option><option value="14">Day 14 — trial ended</option></select></label>
+<label>Suite (only if the address has both)<br><select id="suite" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">Automatic</option><option value="business">Business</option><option value="personal">Personal</option></select></label>
+<label>Business edition wording<br><select id="edition" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">As stored on the row</option><option value="us">US</option><option value="intl">International</option></select></label>
+<button type="submit" style="background:#1B3F6E;color:#fff;border:0;padding:12px 24px;border-radius:4px;font:15px Georgia,serif;cursor:pointer">Send now</button>
+</form>
+<p id="out" style="font-size:15px;line-height:1.6;margin:18px 0 0"></p>
+</div>
+<script>
+document.getElementById('f').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var out = document.getElementById('out');
+  out.textContent = 'Sending...';
+  var payload = { email: document.getElementById('email').value, day: Number(document.getElementById('day').value) };
+  var suite = document.getElementById('suite').value, edition = document.getElementById('edition').value;
+  if (suite) payload.suite = suite;
+  if (edition) payload.edition = edition;
+  try {
+    var r = await fetch('/api/email/test-send', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': document.getElementById('key').value },
+      body: JSON.stringify(payload) });
+    var j = await r.json();
+    out.textContent = j.sent ? 'Sent: Day ' + j.day + ', ' + j.suite + (j.note ? '. ' + j.note : '.') : (j.error || 'Failed.');
+  } catch (err) { out.textContent = 'Could not reach the Worker.'; }
+});
+</script></body></html>`;
+  return new Response(html, { status: 200, headers: {
+    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
 }
 
 // ── Unsubscribe ───────────────────────────────────────────────────────────────
