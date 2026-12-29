@@ -89,7 +89,7 @@ function draw(){
   document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-pressed', t.dataset.suite===st.suite); });
   $('tabs').hidden = onlyOne;
   var ed0 = (st.suite==='business') ? chosenEdition() : null;
-  $('plantitle').textContent = (ed0 && !st.offer) ? 'Business · ' + (ed0==='intl' ? 'International' : 'US') + ' Edition · 13 models' : P.label;
+  $('plantitle').textContent = ed0 ? 'Business · ' + (ed0==='intl' ? 'International' : 'US') + ' Edition · 13 models' : P.label;
   $('edcard').hidden = st.offer || st.suite!=='business' || !!LINK_ED || !!CapPlanAuth.getEdition();
   if(q.get('note')==='second-edition' && ed0){
     $('note').hidden = false;
