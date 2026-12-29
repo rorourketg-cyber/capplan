@@ -233,7 +233,8 @@ const CapPlanAuth = (() => {
     const userId = claims?.sub;
 
     const rows = await _fetchSubscriptions(userId);
-    const suites = rows.map(r => r.suite);
+    // Streams, not rows: Business US and Business International are both the Business stream.
+    const suites = Array.from(new Set(rows.map(r => r.suite === 'personal' ? 'personal' : 'business')));
 
     if (suites.length >= 2) {
       // Hub — already here, nothing to do
@@ -285,6 +286,36 @@ const CapPlanAuth = (() => {
    *   renewsAt:       ISO string | null,
    * }
    */
+  // A Business plan belongs to one edition. 'business' (no edition) means "this person's Business plan":
+  // the edition this browser remembers if they have it, else whichever Business row they have.
+  const BUSINESS_SUITES = ['business_us', 'business_intl'];
+  function _pickRow(rows, suite) {
+    if (!suite) return rows[0];
+    if (suite !== 'business') return rows.find(r => r.suite === suite);
+    const ed = getEdition();
+    return (ed && rows.find(r => r.suite === (ed === 'intl' ? 'business_intl' : 'business_us')))
+        || rows.find(r => BUSINESS_SUITES.indexOf(r.suite) !== -1);
+  }
+  function _stateFromRow(row, email) {
+    // Map Supabase state column directly — the webhook keeps it current
+    // Also recompute trial_expiring dynamically (within 2 days of end)
+    let state = row.state;
+    if (state === 'trial_active' && row.trial_ends_at) {
+      const daysLeft = Math.ceil((new Date(row.trial_ends_at) - new Date()) / 86400000);
+      if (daysLeft <= 0)      state = 'trial_expired';
+      else if (daysLeft <= 2) state = 'trial_expiring';
+    }
+    return {
+      state,
+      email,
+      suite:          row.suite,
+      billing:        _billingFor(row.stripe_price_id),
+      trialStartedAt: row.trial_started_at || null,
+      trialEndsAt:    row.trial_ends_at    || null,
+      renewsAt:       row.current_period_end || null,
+    };
+  }
+
   async function getSubscriberState(suite) {
     const idToken = getIdToken();
     if (!idToken) {
@@ -297,36 +328,19 @@ const CapPlanAuth = (() => {
     const email  = claims?.email || '';
 
     const rows = await _fetchSubscriptions(userId);
-    const row  = suite ? rows.find(r => r.suite === suite) : rows[0];
+    const row  = _pickRow(rows, suite);
 
     if (!row) {
       return { state: 'trial_expired', email, suite: suite || null,
                billing: null, trialStartedAt: null, trialEndsAt: null, renewsAt: null };
     }
-
-    // Map Supabase state column directly — the webhook keeps it current
-    // Also recompute trial_expiring dynamically (within 2 days of end)
-    let state = row.state;
-    if (state === 'trial_active' && row.trial_ends_at) {
-      const daysLeft = Math.ceil((new Date(row.trial_ends_at) - new Date()) / 86400000);
-      if (daysLeft <= 0)      state = 'trial_expired';
-      else if (daysLeft <= 2) state = 'trial_expiring';
-    }
-
-    return {
-      state,
-      email,
-      suite:          row.suite,
-      billing:        _billingFor(row.stripe_price_id),
-      trialStartedAt: row.trial_started_at || null,
-      trialEndsAt:    row.trial_ends_at    || null,
-      renewsAt:       row.current_period_end || null,
-    };
+    return _stateFromRow(row, email);
   }
 
   /**
    * Fetch states for all of a user's suites at once (used by the hub page).
-   * Returns an object keyed by suite: { business: {...}, personal: {...} }
+   * Returns an object keyed by suite: { business_us: {...}, business_intl: {...}, personal: {...} }
+   * (only the suites the person has a row for).
    */
   async function getAllSubscriberStates() {
     const idToken = getIdToken();
@@ -430,6 +444,8 @@ const CapPlanAuth = (() => {
   /** Where "Models" should go for a suite ('business' | 'personal'). */
   function suiteHome(suite) {
     if (suite === 'personal') return '/personal/';
+    if (suite === 'business_us')   return '/business/us/';
+    if (suite === 'business_intl') return '/business/international/';
     const ed = getEdition();
     if (ed === 'us')   return '/business/us/';
     if (ed === 'intl') return '/business/international/';
@@ -442,8 +458,8 @@ const CapPlanAuth = (() => {
 
   function _modelInfo(modelId) {
     if (/^personal/.test(modelId))  return { suite: 'personal', navId: 'personal',      label: 'Personal' };
-    if (/^us_model/.test(modelId))  return { suite: 'business', navId: 'business_us',   label: 'Business' };
-    return                                 { suite: 'business', navId: 'business_intl', label: 'Business' };
+    if (/^us_model/.test(modelId))  return { suite: 'business_us',   navId: 'business_us',   label: 'Business — US Edition' };
+    return                                 { suite: 'business_intl', navId: 'business_intl', label: 'Business — International Edition' };
   }
 
   function _showGate(info, heading, body, canSubscribe) {
@@ -499,9 +515,12 @@ const CapPlanAuth = (() => {
     }
 
     let row = null;
+    let hasOtherEdition = false;
     try {
       const rows = await _fetchSubscriptions();
       row = rows.find(r => r.suite === info.suite) || null;
+      hasOtherEdition = BUSINESS_SUITES.indexOf(info.suite) !== -1
+        && rows.some(r => BUSINESS_SUITES.indexOf(r.suite) !== -1 && r.suite !== info.suite);
     } catch (e) {
       if (free) { nav(false); return true; }
       nav(false);
@@ -524,6 +543,13 @@ const CapPlanAuth = (() => {
     if (open || free) return true;
 
     const trialOver = !!row && row.state.indexOf('trial') === 0;
+    if (!row && hasOtherEdition) {
+      // They have the OTHER Business edition: a plan covers one edition, so this one is a separate subscription.
+      _showGate(info, 'Subscribe to open this edition',
+        'Your CapPlan Business plan covers the other edition. The ' + info.label + ' is a separate subscription. The first model stays free.',
+        true);
+      return false;
+    }
     _showGate(info,
       trialOver ? 'Your free trial has ended' : 'Subscribe to open this model',
       trialOver
@@ -565,7 +591,15 @@ const CapPlanAuth = (() => {
       body: JSON.stringify({ suite: suiteId }),
     });
     if (!resp.ok) throw new Error('Could not start your trial. Please try again.');
-    return resp.json();
+    const result = await resp.json();
+    // One free trial per person per stream: someone already trialling (or subscribed to) the other Business
+    // edition goes to the Subscribe page for this one instead.
+    if (result && result.reason === 'other_edition_exists') {
+      const ed = _editionFromSuiteId(suiteId);
+      window.location.href = '/subscribe.html?suite=business&edition=' + (ed || '') + '&note=second-edition';
+      return new Promise(() => {});
+    }
+    return result;
   }
 
   /**
@@ -659,8 +693,9 @@ const CapPlanAuth = (() => {
       const out = [];
       rows.filter(r => openStates.includes(r.state)).forEach(r => {
         out.push(r.suite);
-        // The database keeps one 'business' row; both editions are covered by it
-        if (r.suite === 'business') out.push('business_us', 'business_intl');
+        // Business pages that are not edition-specific (Ask Bob, Deep Background) ask for plain 'business':
+        // any Business edition qualifies.
+        if (BUSINESS_SUITES.indexOf(r.suite) !== -1 && out.indexOf('business') === -1) out.push('business');
       });
       return out;
     } catch(e) {

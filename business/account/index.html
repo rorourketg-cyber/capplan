@@ -188,6 +188,7 @@ a.access-chip:hover{filter:brightness(.97);box-shadow:0 1px 4px rgba(27,63,110,.
 
 <div class="page-wrap">
 
+  <div id="editionTabs" style="display:none;gap:8px;margin-bottom:14px;flex-wrap:wrap"></div>
   <div id="errorBanner"></div>
   <div id="upgradePrompt"></div>
 
@@ -247,6 +248,7 @@ a.access-chip:hover{filter:brightness(.97);box-shadow:0 1px 4px rgba(27,63,110,.
 function fmt(iso){ if(!iso)return'—'; return new Date(iso).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}); }
 function daysLeft(iso){ if(!iso)return 0; return Math.max(0,Math.ceil((new Date(iso)-new Date())/864e5)); }
 
+var HAS_BOTH_EDITIONS = false;
 function render(sub){
   var dl = sub.trialEndsAt ? daysLeft(sub.trialEndsAt) : 0;
   var trialPct = sub.trialStartedAt ? Math.min(97,Math.max(4,(1-dl/14)*100)) : 50;
@@ -301,8 +303,8 @@ function render(sub){
   }
 
   // Access row — links straight to the model list of the edition they chose
-  var ed = CapPlanAuth.getEdition();
-  var home = CapPlanAuth.suiteHome('business');
+  var ed = sub.suite==='business_intl' ? 'intl' : 'us';     // a Business plan belongs to one edition
+  var home = CapPlanAuth.suiteHome(sub.suite==='business_intl' ? 'business_intl' : 'business_us');
   var edLabel = ed==='us' ? 'Business — US Edition' : ed==='intl' ? 'Business — International Edition' : 'Business';
   ['hdr-logo','hdr-models'].forEach(function(id){ var a=document.getElementById(id); if(a) a.href=home; });
   var ar = document.getElementById('accessRow');
@@ -343,8 +345,12 @@ function render(sub){
   var actions = [];
   if(isPaid)                                               actions.push({i:'💳',l:'Manage billing',      d:'Update payment method, change plan, or cancel', fn:'CapPlanAuth.openBillingPortal()'});
   if(isPaid)                                               actions.push({i:'📄',l:'View invoices',       d:'Download receipts for past payments',           fn:'CapPlanAuth.openBillingPortal()'});
-  if(['trial_active','trial_expiring'].includes(sub.state)) actions.push({i:'⬆️',l:'Upgrade to paid',   d:'Keep all 13 models after your trial ends',      fn:"CapPlanAuth.startCheckout(CapPlanAuth.businessSuiteId(),'monthly')"});
-  if(['trial_expired','paid_lapsed'].includes(sub.state))  actions.push({i:'🔑',l:'Restore full access', d:'Subscribe to unlock all 13 models',             fn:"CapPlanAuth.startCheckout(CapPlanAuth.businessSuiteId(),'monthly')"});
+  if(['trial_active','trial_expiring'].includes(sub.state)) actions.push({i:'⬆️',l:'Upgrade to paid',   d:'Keep all 13 models after your trial ends',      fn:"CapPlanAuth.startCheckout('"+sub.suite+"','monthly')"});
+  if(['trial_expired','paid_lapsed'].includes(sub.state))  actions.push({i:'🔑',l:'Restore full access', d:'Subscribe to unlock all 13 models',             fn:"CapPlanAuth.startCheckout('"+sub.suite+"','monthly')"});
+  if(!HAS_BOTH_EDITIONS){
+    var other = ed==='us' ? 'intl' : 'us';
+    actions.push({i:'➕',l:'Add the '+(other==='intl'?'International':'US')+' Edition', d:'A separate subscription: $37/month or $360/year', fn:"location.href='/subscribe.html?suite=business&edition="+other+"'"});
+  }
   actions.push({i:'🔒',l:'Change password', d:'Update your login credentials',                   fn:'CapPlanAuth.changePassword()'});
   actions.push({i:'📧',l:'Update email',    d:'Change the email address on your account',        fn:'CapPlanAuth.changeEmail()'});
   actions.push({i:'🗑️',l:'Delete account', d:'Permanently remove your account and all data',    fn:'CapPlanAuth.deleteAccount()'});
@@ -358,8 +364,8 @@ function render(sub){
   // Upgrade prompt
   var up = document.getElementById('upgradePrompt');
   var upMap = {
-    trial_expiring: '<div class="upgrade-card amber-grad"><div class="up-eyebrow">⏰ Trial ending in '+dl+' day'+(dl===1?'':'s')+'</div><div class="up-title">Don\'t lose access to your 13 models</div><div class="up-sub">Subscribe now to keep working without interruption. Annual billing saves $84 versus monthly.</div><div class="up-actions"><button class="up-btn white amber-text" onclick="CapPlanAuth.startCheckout(\'business\',\'monthly\')">Monthly — $37/month</button><button class="up-btn white amber-text" onclick="CapPlanAuth.startCheckout(\'business\',\'annual\')">Annual — $30/month · Save $84</button></div></div>',
-    trial_expired:  '<div class="upgrade-card red-grad"><div class="up-eyebrow">🔒 Trial ended</div><div class="up-title">Restore access to all 13 models</div><div class="up-sub">Your trial has ended. Subscribe to get back to work.</div><div class="up-actions"><button class="up-btn white red-text" onclick="CapPlanAuth.startCheckout(\'business\',\'monthly\')">Monthly — $37/month</button><button class="up-btn white red-text" onclick="CapPlanAuth.startCheckout(\'business\',\'annual\')">Annual — $30/month · Save $84</button></div></div>',
+    trial_expiring: '<div class="upgrade-card amber-grad"><div class="up-eyebrow">⏰ Trial ending in '+dl+' day'+(dl===1?'':'s')+'</div><div class="up-title">Don\'t lose access to your 13 models</div><div class="up-sub">Subscribe now to keep working without interruption. Annual billing saves $84 versus monthly.</div><div class="up-actions"><button class="up-btn white amber-text" onclick="CapPlanAuth.startCheckout(\''+sub.suite+'\',\'monthly\')">Monthly — $37/month</button><button class="up-btn white amber-text" onclick="CapPlanAuth.startCheckout(\''+sub.suite+'\',\'annual\')">Annual — $30/month · Save $84</button></div></div>',
+    trial_expired:  '<div class="upgrade-card red-grad"><div class="up-eyebrow">🔒 Trial ended</div><div class="up-title">Restore access to all 13 models</div><div class="up-sub">Your trial has ended. Subscribe to get back to work.</div><div class="up-actions"><button class="up-btn white red-text" onclick="CapPlanAuth.startCheckout(\''+sub.suite+'\',\'monthly\')">Monthly — $37/month</button><button class="up-btn white red-text" onclick="CapPlanAuth.startCheckout(\''+sub.suite+'\',\'annual\')">Annual — $30/month · Save $84</button></div></div>',
     paid_lapsed:    '<div class="upgrade-card red-grad"><div class="up-eyebrow">⚠️ Payment issue</div><div class="up-title">Your subscription needs attention</div><div class="up-sub">There was a problem with your last payment. Update your billing details to restore access.</div><div class="up-actions"><button class="up-btn white red-text" onclick="CapPlanAuth.openBillingPortal()">Update billing →</button></div></div>',
     paid_cancelled: '<div class="upgrade-card navy-grad"><div class="up-eyebrow">📅 Subscription ending</div><div class="up-title">You still have full access for now</div><div class="up-sub">Your access runs until the end of your billing period. Changed your mind?</div><div class="up-actions"><button class="up-btn white" onclick="CapPlanAuth.openBillingPortal()">Reactivate subscription →</button></div></div>'
   };
@@ -379,7 +385,20 @@ async function init(){
 
   try {
     await CapPlanAuth.syncEdition();   // pick up the edition saved on the account if this browser doesn't know it
-    var sub = await CapPlanAuth.getSubscriberState('business');
+    var all  = await CapPlanAuth.getAllSubscriberStates();
+    var mine = ['business_us','business_intl'].filter(function(k){ return all[k]; });
+    HAS_BOTH_EDITIONS = mine.length > 1;
+    var want = params.get('edition') ? 'business_'+params.get('edition') : null;
+    var rem  = CapPlanAuth.getEdition() ? (CapPlanAuth.getEdition()==='intl' ? 'business_intl' : 'business_us') : null;
+    var pick = (want && all[want]) ? want : (rem && all[rem]) ? rem : mine[0];
+    var sub  = pick ? all[pick] : await CapPlanAuth.getSubscriberState('business');
+    if(HAS_BOTH_EDITIONS){
+      var tabs = document.getElementById('editionTabs'); tabs.style.display = 'flex';
+      tabs.innerHTML = mine.map(function(k){
+        var on = k===pick, lab = k==='business_intl' ? 'International Edition' : 'US Edition';
+        return '<a href="?edition='+(k==='business_intl'?'intl':'us')+'" style="padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--navy,#1B3F6E);'+(on?'background:var(--navy,#1B3F6E);color:#fff':'color:var(--navy,#1B3F6E);background:#fff')+'">'+lab+'</a>';
+      }).join('');
+    }
     document.getElementById('loadingState').style.display = 'none';
     document.getElementById('mainContent').style.display = 'block';
     render(sub);

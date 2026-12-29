@@ -25,11 +25,14 @@ const SITE = 'https://capplan.online';
 
 // Price allow-list. `key` is the id the site's PRICE_IDS table uses (capplan-auth.js).
 // `suite` is what the subscriptions table stores. Price ids are identifiers, not secrets.
+// A Business plan belongs to ONE edition: the subscriptions table stores 'business_us' or 'business_intl'
+// (one row each), so a customer who wants both editions holds two subscriptions. The Business trial offer
+// (suite 'business' below) is the one exception: its edition is taken from the person's own trial row.
 const PRICES = {
-  'price_1UL2ltPnu63aqS4gdLs4kz3w': { key: 'business_us',     suite: 'business', period: 'monthly' },
-  'price_1UL2nYPnu63aqS4gXOgVpPz3': { key: 'business_us',     suite: 'business', period: 'annual'  },
-  'price_1UKhNfPnu63aqS4gZvZ17R2H': { key: 'business_intl',   suite: 'business', period: 'monthly' },
-  'price_1UKhSRPnu63aqS4g6qEq3TzI': { key: 'business_intl',   suite: 'business', period: 'annual'  },
+  'price_1UL2ltPnu63aqS4gdLs4kz3w': { key: 'business_us',     suite: 'business_us',   period: 'monthly' },
+  'price_1UL2nYPnu63aqS4gXOgVpPz3': { key: 'business_us',     suite: 'business_us',   period: 'annual'  },
+  'price_1UKhNfPnu63aqS4gZvZ17R2H': { key: 'business_intl',   suite: 'business_intl', period: 'monthly' },
+  'price_1UKhSRPnu63aqS4g6qEq3TzI': { key: 'business_intl',   suite: 'business_intl', period: 'annual'  },
   'price_1UKhUGPnu63aqS4gHy7YIjBj': { key: 'personal',        suite: 'personal', period: 'monthly' },
   'price_1UKhWDPnu63aqS4gukWsbyY4': { key: 'personal',        suite: 'personal', period: 'annual'  },
   'price_1UkUK7Pnu63aqS4gG2GiY1YV': { key: 'business_trial',  suite: 'business', period: 'annual', offer: 'trial'  },
@@ -41,12 +44,16 @@ const PRICES = {
 // so the subscription renews at the regular rate. (The $199 / $52 catalog prices are only
 // used as the offer's identifiers; they are never billed.)
 const TRIAL_OFFERS = {
-  'price_1UkUK7Pnu63aqS4gG2GiY1YV': { regular: 'price_1UL2nYPnu63aqS4gXOgVpPz3', coupon: 'capplan-trial-business-year1', off: 16100 }, // 360 - 199
+  // Business: the regular annual price depends on the edition the person is trialling.
+  'price_1UkUK7Pnu63aqS4gG2GiY1YV': { regularBySuite: { business_us: 'price_1UL2nYPnu63aqS4gXOgVpPz3', business_intl: 'price_1UKhSRPnu63aqS4g6qEq3TzI' },
+                                       coupon: 'capplan-trial-business-year1', off: 16100 }, // 360 - 199
   'price_1UkQpfPnu63aqS4g1JCxW7iR': { regular: 'price_1UKhWDPnu63aqS4gukWsbyY4', coupon: 'capplan-trial-personal-year1', off: 6800 },  // 120 - 52
 };
 
 const TRIAL_STATES = ['trial_active', 'trial_expiring'];
 const PAID_STATES  = ['paid_monthly', 'paid_annual', 'paid_cancelled'];
+const BUSINESS_SUITES = ['business_us', 'business_intl'];
+const EDITION_OF = { business_us: 'us', business_intl: 'intl' };
 
 export default {
   async fetch(request, env) {
@@ -105,15 +112,24 @@ async function handleCheckout(request, env) {
 
   const userId = claims.sub;
   const rows = await getRows(env, userId);
-  const mine = rows.find(r => r.suite === info.suite);
+
+  // Which subscriptions-table suite this purchase is for. The Business trial offer names no edition,
+  // so it uses the edition of the person's own live Business trial.
+  let suite = info.suite;
+  if (info.offer === 'trial' && suite === 'business') {
+    const trialRow = rows.find(r => BUSINESS_SUITES.includes(r.suite) && TRIAL_STATES.includes(r.state));
+    if (!trialRow) return json({ error: 'This price is only available during a free trial.' }, 403);
+    suite = trialRow.suite;
+  }
+  const mine = rows.find(r => r.suite === suite);
 
   if (mine && ['paid_monthly', 'paid_annual'].includes(mine.state)) {
-    return json({ error: 'You already have an active subscription. Manage it from your account page.' }, 409);
+    return json({ error: 'You already have an active subscription for this plan. Manage it from your account page.' }, 409);
   }
   if (info.offer === 'trial' && !(mine && TRIAL_STATES.includes(mine.state))) {
     return json({ error: 'This price is only available during a free trial.' }, 403);
   }
-  if (info.offer === 'bundle' && !rows.some(r => r.suite === 'business' && PAID_STATES.includes(r.state))) {
+  if (info.offer === 'bundle' && !rows.some(r => BUSINESS_SUITES.includes(r.suite) && PAID_STATES.includes(r.state))) {
     return json({ error: 'This offer is for Business subscribers.' }, 403);
   }
 
@@ -137,7 +153,8 @@ async function handleCheckout(request, env) {
   const trialOffer = info.offer === 'trial' ? TRIAL_OFFERS[priceId] : null;
   if (trialOffer) {
     await ensureCoupon(env, trialOffer.coupon, trialOffer.off);
-    linePrice = trialOffer.regular;
+    linePrice = trialOffer.regularBySuite ? trialOffer.regularBySuite[suite] : trialOffer.regular;
+    if (!linePrice) return json({ error: 'This offer is not available for this plan.' }, 400);
     discount = trialOffer.coupon;
   }
 
@@ -149,40 +166,34 @@ async function handleCheckout(request, env) {
     'line_items[0][quantity]': 1,
     ...(discount ? { 'discounts[0][coupon]': discount } : {}),
     'metadata[auth0_user_id]': userId,
-    'metadata[suite]': info.suite,
+    'metadata[suite]': suite,
     'subscription_data[metadata][auth0_user_id]': userId,
-    'subscription_data[metadata][suite]': info.suite,
+    'subscription_data[metadata][suite]': suite,
     ...(discount ? {} : { allow_promotion_codes: 'true' }),
-    success_url: `${SITE}/account/?checkout=success&suite=${info.suite}`,
-    cancel_url:  `${SITE}/${info.suite}-editions.html`,
+    success_url: `${SITE}/account/?checkout=success&suite=${suite}`,
+    cancel_url:  `${SITE}/${suite === 'personal' ? 'personal' : 'business'}-editions.html`,
   });
   return json({ url: session.url });
 }
 
 // ── Delete account ────────────────────────────────────────────────────────────
 
-// Remembers which Business edition ('us' | 'intl') the subscriber chose, so it follows them across devices.
-// Needs: alter table subscriptions add column edition text;
+// Which Business edition to send this person to. The edition is now the plan itself (a 'business_us' or
+// 'business_intl' row), so it is read from the rows: exactly one Business row gives that edition; none or
+// both give null and the browser's own memory (or the edition chooser) decides. Merely visiting the other
+// edition's pages no longer changes anything on the account. POST is accepted and ignored so older pages keep working.
 async function handleEdition(request, env) {
   if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const claims = await authenticate(request, env);
   if (!claims) return json({ error: 'Please sign in again.' }, 401);
-  const userId = claims.sub;
   if (request.method === 'POST') {
     let body = {};
     try { body = await request.json(); } catch (e) {}
     if (body.edition !== 'us' && body.edition !== 'intl') return json({ error: 'Bad request' }, 400);
-    await supa(env, 'PATCH', `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business`,
-      { Prefer: 'return=minimal' }, { edition: body.edition });
     return json({ edition: body.edition });
   }
-  let edition = null;
-  try {
-    const rows = await (await supa(env, 'GET',
-      `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business&select=edition`)).json();
-    edition = (rows.find(r => r.edition) || {}).edition || null;
-  } catch (e) { /* column not added yet */ }
-  return json({ edition });
+  const rows = (await getRows(env, claims.sub)).filter(r => BUSINESS_SUITES.includes(r.suite));
+  return json({ edition: rows.length === 1 ? EDITION_OF[rows[0].suite] : null });
 }
 
 // Business newsletter preference. GET -> {eligible, subscribed}; POST {subscribed:boolean} updates it.
@@ -192,21 +203,21 @@ async function handleNewsletter(request, env) {
   const claims = await authenticate(request, env);
   if (!claims) return json({ error: 'Please sign in again.' }, 401);
   const userId = claims.sub;
-  const rows = (await getRows(env, userId)).filter(r => r.suite === 'business');
+  const rows = (await getRows(env, userId)).filter(r => BUSINESS_SUITES.includes(r.suite));
   if (!rows.length) return json({ eligible: false, subscribed: false });
 
   if (request.method === 'POST') {
     let body = {};
     try { body = await request.json(); } catch (e) {}
     if (typeof body.subscribed !== 'boolean') return json({ error: 'Bad request' }, 400);
-    await supa(env, 'PATCH', `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business`,
+    await supa(env, 'PATCH', `subscriptions?user_id=eq.${enc(userId)}&suite=in.(business_us,business_intl)`,
       { Prefer: 'return=minimal' }, { newsletter_unsubscribed: !body.subscribed });
     return json({ eligible: true, subscribed: body.subscribed });
   }
   let subscribed = true;
   try {
     const f = await (await supa(env, 'GET',
-      `subscriptions?user_id=eq.${enc(userId)}&suite=eq.business&select=newsletter_unsubscribed`)).json();
+      `subscriptions?user_id=eq.${enc(userId)}&suite=in.(business_us,business_intl)&select=newsletter_unsubscribed`)).json();
     subscribed = !f.some(r => r.newsletter_unsubscribed === true);
   } catch (e) { /* column not added yet: treat as subscribed */ }
   return json({ eligible: true, subscribed });

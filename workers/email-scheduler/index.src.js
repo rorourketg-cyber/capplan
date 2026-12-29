@@ -35,14 +35,16 @@ const EMAIL_DAYS = [7, 12, 14];
 const TRIAL_DAYS = 14;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// The sign-up pages pass an edition id; the subscriptions table stores 'business' or 'personal'.
+// The sign-up pages pass a suite id. A Business plan belongs to ONE edition, so the subscriptions table stores
+// 'business_us', 'business_intl' or 'personal' (a customer with both Business editions has two rows).
 const SUITES = {
-  business: 'business', business_us: 'business', business_intl: 'business',
+  business_us: 'business_us', business_intl: 'business_intl',
   personal: 'personal',
 };
 
-// Edition carried by the sign-up id, where there is one.
+// Edition of a Business suite.
 const EDITIONS = { business_us: 'us', business_intl: 'intl' };
+const BUSINESS_SUITES = ['business_us', 'business_intl'];
 
 const TEMPLATES = {
   'Biz_Email_1_Day0_Welcome.html':       BIZ_EMAIL_1,
@@ -164,6 +166,16 @@ async function handleWelcome(request, env) {
   const firstName = firstNameFrom(claims);
   const idFilter  = `user_id=eq.${encodeURIComponent(userId)}&suite=eq.${suite}`;
 
+  // One free trial per person per stream. Someone who already has a Business row for the OTHER edition
+  // (trial, paid or lapsed) does not get a second Business trial: they subscribe to the second edition instead.
+  if (BUSINESS_SUITES.includes(suite)) {
+    const others = await (await supa(env, 'GET',
+      `subscriptions?user_id=eq.${encodeURIComponent(userId)}&suite=in.(${BUSINESS_SUITES.join(',')})&select=suite`)).json();
+    if (others.length && !others.some(r => r.suite === suite)) {
+      return json({ started: false, sent: false, reason: 'other_edition_exists' });
+    }
+  }
+
   // 1. Create the trial row. If one already exists (repeat call, page reload) leave it alone,
   //    so calling this twice can never restart someone's trial clock.
   const now  = new Date();
@@ -178,9 +190,8 @@ async function handleWelcome(request, env) {
   // 2. Attach contact details (taken from the verified token)
   const contact = { email: claims.email };
   if (firstName) contact.first_name = firstName;
-  // Sign-up pages pass an edition id (business_us / business_intl): remember the edition on the row now,
-  // so the welcome email below already links to the right models.
-  const edition = EDITIONS[body.suite];
+  // Business suites carry their edition: keep it on the row so the welcome email links to the right models.
+  const edition = EDITIONS[suite];
   if (edition) contact.edition = edition;
   await supa(env, 'PATCH', `subscriptions?${idFilter}`, { Prefer: 'return=minimal' }, contact);
 
@@ -221,6 +232,7 @@ async function sendTrialEmail(env, row, day) {
   const html = buildEmail(templateFor(row.suite, day), {
     models_url:        modelsUrlFor(row),
     edition_line:      editionLineFor(row),
+    edition:           editionOf(row) || '',
     trial_end_date:    trialEndDate,
     unsubscribe_token: row.unsubscribe_token || '',
   });
@@ -238,17 +250,21 @@ async function sendTrialEmail(env, row, day) {
 }
 
 // Where "Go to your models" should land: the subscriber's own edition when we know it.
+function editionOf(row) { return row.editionOverride || EDITIONS[row.suite] || row.edition || null; }
+
 function modelsUrlFor(row) {
   if (row.suite === 'personal') return `${SITE}/personal/?signin=1`;
-  if (row.edition === 'intl')   return `${SITE}/business/international/?signin=1`;
-  if (row.edition === 'us')     return `${SITE}/business/us/?signin=1`;
+  const ed = editionOf(row);
+  if (ed === 'intl') return `${SITE}/business/international/?signin=1`;
+  if (ed === 'us')   return `${SITE}/business/us/?signin=1`;
   return `${SITE}/business/?signin=1`;
 }
 
 // One line in the Day 0 Business email that matches the subscriber's edition.
 function editionLineFor(row) {
-  if (row.edition === 'intl') return 'International edition: straight-line and reducing balance depreciation, adaptable to major currencies and every jurisdiction';
-  if (row.edition === 'us')   return 'US edition: MACRS depreciation with bonus depreciation and Section 179 expensing built into every model';
+  const ed = editionOf(row);
+  if (ed === 'intl') return 'International edition: straight-line and reducing balance depreciation, adaptable to major currencies and every jurisdiction';
+  if (ed === 'us')   return 'US edition: MACRS depreciation with bonus depreciation and Section 179 expensing built into every model';
   return 'Your choice of the US edition (MACRS) or the International edition (any currency or jurisdiction)';
 }
 
@@ -329,10 +345,10 @@ async function handleTestSend(request, env) {
   }
 
   const row = rows[0];
-  await sendTrialEmail(env, { ...row, edition: edition || row.edition }, day);
+  await sendTrialEmail(env, { ...row, editionOverride: edition }, day);
   // Deliberately no markEmailSent: this is a test send, so the real schedule is left exactly as it was.
   return json({
-    sent: true, day, suite: row.suite, edition: edition || row.edition || null,
+    sent: true, day, suite: row.suite, edition: edition || EDITIONS[row.suite] || row.edition || null,
     note: row.unsubscribed ? 'This row is unsubscribed. The test email was sent anyway.' : undefined,
   });
 }
@@ -370,7 +386,7 @@ function testSendPage() {
 <label>Admin key<br><input id="key" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
 <label>Test address<br><input id="email" type="email" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
 <label>Email<br><select id="day" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="0">Day 0 — welcome</option><option value="7">Day 7 — mid-trial</option><option value="12">Day 12 — two days left</option><option value="14">Day 14 — trial ended</option></select></label>
-<label>Suite (only if the address has both)<br><select id="suite" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">Automatic</option><option value="business">Business</option><option value="personal">Personal</option></select></label>
+<label>Suite (only if the address has both)<br><select id="suite" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">Automatic</option><option value="business_us">Business US</option><option value="business_intl">Business International</option><option value="personal">Personal</option></select></label>
 <label>Business edition wording<br><select id="edition" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">As stored on the row</option><option value="us">US</option><option value="intl">International</option></select></label>
 <button type="submit" style="background:#1B3F6E;color:#fff;border:0;padding:12px 24px;border-radius:4px;font:15px Georgia,serif;cursor:pointer">Send now</button>
 </form>

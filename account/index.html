@@ -230,9 +230,13 @@ async function init(){
     var allStates = await CapPlanAuth.getAllSubscriberStates();
     var suites = Object.keys(allStates);
 
-    // Redirect single-suite subscribers to their stream page
-    if(suites.length === 1){
-      window.location.replace(suites[0] === 'business' ? '/business/account/' : '/personal/account/');
+    // Redirect single-stream subscribers to their stream page. Business US and Business International
+    // are both the Business stream, so a person with both editions still goes to one Business account page
+    // (it has an edition switcher).
+    var streams = suites.map(function(k){ return k==='personal' ? 'personal' : 'business'; })
+                        .filter(function(v,i,a){ return a.indexOf(v)===i; });
+    if(streams.length === 1){
+      window.location.replace(streams[0] === 'business' ? '/business/account/' : '/personal/account/');
       return;
     }
 
@@ -242,7 +246,8 @@ async function init(){
 
     // Build cards
     var html = '';
-    if(allStates.business) html += suiteCard('Business', '💼', 'navy', '/business/account/', allStates.business);
+    if(allStates.business_us)   html += suiteCard('Business · US Edition', '💼', 'navy', '/business/account/?edition=us', allStates.business_us);
+    if(allStates.business_intl) html += suiteCard('Business · International Edition', '💼', 'navy', '/business/account/?edition=intl', allStates.business_intl);
     if(allStates.personal) html += suiteCard('Personal', '🏠', 'teal', '/personal/account/', allStates.personal);
 
     document.getElementById('loadingState').style.display = 'none';
@@ -251,7 +256,7 @@ async function init(){
     stack.style.display = 'flex';
 
     // If user has no suites yet, show a friendly prompt
-    if(!allStates.business && !allStates.personal){
+    if(!suites.length){
       stack.innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--t3);font-size:14px">No active subscriptions. <a href="/" style="color:var(--navy-mid);font-weight:600">Start a free trial →</a></div>';
       stack.style.display = 'block';
     }

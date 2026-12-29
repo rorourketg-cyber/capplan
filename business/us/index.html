@@ -472,7 +472,7 @@ async function _initPage(){
       document.getElementById('finder-sub').textContent='Choose a decision type to open the right model — your subscription covers all 13.';
       // A trial says so, with the days left (not "Active")
       try{
-        var _st=await CapPlanAuth.getSubscriberState('business');
+        var _st=await CapPlanAuth.getSubscriberState('business_us');
         if(_st && /^trial/.test(_st.state) && _st.trialEndsAt){
           var _d=Math.max(1,Math.ceil((new Date(_st.trialEndsAt)-new Date())/86400000));
           var _chip=document.querySelector('.mbr-status'); if(_chip) _chip.innerHTML='Business US Suite &mdash; Free trial, '+_d+(_d===1?' day':' days')+' left';

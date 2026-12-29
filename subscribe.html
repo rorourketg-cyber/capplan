@@ -39,6 +39,7 @@ h1{font:700 28px/1.2 'Playfair Display',Georgia,serif;margin:0 0 6px}
 <div class="wrap">
   <h1 id="h">Subscribe to CapPlan</h1>
   <p class="sub" id="s">Choose a plan. You can cancel any time.</p>
+  <p class="sub" id="note" hidden></p>
 
   <div class="tabs" id="tabs">
     <button class="tab" data-suite="business" style="--c:#1B3F6E">Business</button>
@@ -75,6 +76,11 @@ var st = { suite: q.get('suite')==='personal' ? 'personal' : 'business',
 var OFFER = { business:{p:'$199',per:'first year, then $360 a year',save:'Save $161'}, personal:{p:'$52',per:'first year, then $120 a year',save:'Save $68'} };
 st.offer = (q.get('offer')==='trial');   // trial-subscriber first-year price; the server checks you are on a live trial
 var onlyOne = q.get('suite')==='personal' || q.get('suite')==='business';
+// A Business plan belongs to one edition. A link can name the edition (?edition=us|intl), for example the
+// Day 14 email, or "add the other edition" from the account page; the link wins over what this browser remembers.
+var LINK_ED = (q.get('edition')==='us' || q.get('edition')==='intl') ? q.get('edition') : null;
+if(LINK_ED) st.edition = LINK_ED;
+function chosenEdition(){ return LINK_ED || CapPlanAuth.getEdition() || st.edition; }
 
 function $(id){return document.getElementById(id);}
 function draw(){
@@ -82,8 +88,13 @@ function draw(){
   document.documentElement.style.setProperty('--brand', P.brand);
   document.querySelectorAll('.tab').forEach(function(t){ t.setAttribute('aria-pressed', t.dataset.suite===st.suite); });
   $('tabs').hidden = onlyOne;
-  $('plantitle').textContent = P.label;
-  $('edcard').hidden = st.offer || st.suite!=='business' || !!CapPlanAuth.getEdition();
+  var ed0 = (st.suite==='business') ? chosenEdition() : null;
+  $('plantitle').textContent = (ed0 && !st.offer) ? 'Business · ' + (ed0==='intl' ? 'International' : 'US') + ' Edition · 13 models' : P.label;
+  $('edcard').hidden = st.offer || st.suite!=='business' || !!LINK_ED || !!CapPlanAuth.getEdition();
+  if(q.get('note')==='second-edition' && ed0){
+    $('note').hidden = false;
+    $('note').textContent = 'Your free trial covers one edition. To use the ' + (ed0==='intl' ? 'International' : 'US') + ' Edition, subscribe below.';
+  }
   document.querySelectorAll('[data-ed]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.ed===st.edition); });
   if(st.offer){
     var O=OFFER[st.suite];
@@ -105,7 +116,7 @@ $('go').onclick = async function(){
   if(st.offer){
     suiteId = st.suite==='business' ? 'business_trial' : 'personal_trial';
   } else if(st.suite==='business'){
-    var ed = CapPlanAuth.getEdition() || st.edition;
+    var ed = chosenEdition();
     if(!ed){ err.textContent='Please choose an edition first.'; return; }
     suiteId = ed==='intl' ? 'business_intl' : 'business_us';
   }
