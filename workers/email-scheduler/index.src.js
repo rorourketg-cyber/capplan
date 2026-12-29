@@ -32,6 +32,12 @@ const DEFAULT_AUTH0_CLIENT_ID = 'DgM11QuXfGqRVBLMeBdiw6iRVvZrDBAv';
 const SITE = 'https://capplan.online';
 
 const EMAIL_DAYS = [7, 12, 14];
+// The column that records each email as sent, so it can never go out twice.
+const SENT_FLAG = {
+  0: 'email_day_0_sent', 7: 'email_day_7_sent', 12: 'email_day_12_sent', 14: 'email_day_14_sent',
+  30: 'email_winback_sent', 31: 'email_paid_ended_sent', 32: 'email_paid_winback_sent',
+};
+const LAPSE_EMAILS = [30, 31, 32];
 const TRIAL_DAYS = 14;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -51,10 +57,16 @@ const TEMPLATES = {
   'Biz_Email_2_Day7_MidTrial.html':      BIZ_EMAIL_2,
   'Biz_Email_3_Day12_Urgency.html':      BIZ_EMAIL_3,
   'Biz_Email_4_Day14_Expiry.html':       BIZ_EMAIL_4,
+  'Biz_Email_5_TrialWinback.html':       BIZ_EMAIL_5,
+  'Biz_Email_6_PaidEnded.html':          BIZ_EMAIL_6,
+  'Biz_Email_7_PaidWinback.html':        BIZ_EMAIL_7,
   'Personal_Email_1_Day0_Welcome.html':  PER_EMAIL_1,
   'Personal_Email_2_Day7_MidTrial.html': PER_EMAIL_2,
   'Personal_Email_3_Day12_Urgency.html': PER_EMAIL_3,
   'Personal_Email_4_Day14_Expiry.html':  PER_EMAIL_4,
+  'Personal_Email_5_TrialWinback.html':  PER_EMAIL_5,
+  'Personal_Email_6_PaidEnded.html':     PER_EMAIL_6,
+  'Personal_Email_7_PaidWinback.html':   PER_EMAIL_7,
 };
 
 const SUBJECTS = {
@@ -62,6 +74,9 @@ const SUBJECTS = {
   7:  '7 days in — and a subscriber offer worth knowing about',
   12: '2 days left on your CapPlan trial — and your discount',
   14: 'Your CapPlan trial has ended',
+  30: 'CapPlan is here when you are ready',
+  31: 'Your CapPlan subscription has ended',
+  32: 'CapPlan is here when you need it',
 };
 
 function templateFor(suite, day) {
@@ -71,8 +86,11 @@ function templateFor(suite, day) {
     7:  'Day7_MidTrial',
     12: 'Day12_Urgency',
     14: 'Day14_Expiry',
+    30: 'TrialWinback',
+    31: 'PaidEnded',
+    32: 'PaidWinback',
   };
-  const n = { 0: 1, 7: 2, 12: 3, 14: 4 }[day];
+  const n = { 0: 1, 7: 2, 12: 3, 14: 4, 30: 5, 31: 6, 32: 7 }[day];
   return `${prefix}_${n}_${names[day]}.html`;
 }
 
@@ -116,6 +134,27 @@ export default {
           console.log(`Sent day-${day} email to user ${row.user_id} (${row.suite})`);
         } catch (err) {
           console.error(`Failed day-${day} email for ${row.user_id}:`, err.message);
+        }
+      }
+    }
+
+    // Lapse emails: trial win-back (30), subscription ended (31), subscription win-back (32).
+    for (const kind of LAPSE_EMAILS) {
+      let rows = [];
+      try {
+        rows = await findLapsed(env, kind);
+      } catch (err) {
+        console.error(`Lapse email ${kind}: lookup failed:`, err.message);
+        continue;
+      }
+      console.log(`Lapse email ${kind}: found ${rows.length}`);
+      for (const row of rows) {
+        try {
+          await sendTrialEmail(env, row, kind);
+          await markEmailSent(env, row.user_id, row.suite, kind);
+          console.log(`Sent lapse email ${kind} to user ${row.user_id} (${row.suite})`);
+        } catch (err) {
+          console.error(`Failed lapse email ${kind} for ${row.user_id}:`, err.message);
         }
       }
     }
@@ -243,6 +282,10 @@ async function sendTrialEmail(env, row, day) {
     edition_line:      editionLineFor(row),
     edition:           editionOf(row) || '',
     trial_end_date:    trialEndDate,
+    access_end_date:   row.current_period_end
+      ? new Date(row.current_period_end).toLocaleDateString('en-US',
+          { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Halifax' })
+      : '',
     unsubscribe_token: row.unsubscribe_token || '',
   });
 
@@ -317,7 +360,7 @@ async function sendEmail(env, { to, subject, html, headers }) {
 // Lets the owner send any trial email to a test row straight away, instead of waiting 7 to 14 days.
 // Three locks: the secrets must be set, the caller must hold ADMIN_KEY, and the address must be a test address.
 
-const TEST_DAYS = [0, 7, 12, 14];
+const TEST_DAYS = [0, 7, 12, 14, 30, 31, 32];
 
 async function handleTestSend(request, env) {
   if (request.method === 'GET') return testSendPage();
@@ -334,7 +377,7 @@ async function handleTestSend(request, env) {
   const email = String((body && body.email) || '').trim().toLowerCase();
   const day   = Number(body && body.day);
   if (!email) return json({ error: 'Enter an email address.' }, 400);
-  if (!TEST_DAYS.includes(day)) return json({ error: 'Day must be 0, 7, 12 or 14.' }, 400);
+  if (!TEST_DAYS.includes(day)) return json({ error: 'Unknown email.' }, 400);
   if (!isTestAddress(env, email)) {
     return json({ error: 'That is not a test address, so nothing was sent.' }, 403);
   }
@@ -347,14 +390,17 @@ async function handleTestSend(request, env) {
   const rows = await (await supa(env, 'GET',
     `subscriptions?email=eq.${encodeURIComponent(email)}`
     + (suite ? `&suite=eq.${suite}` : '')
-    + `&select=user_id,suite,email,first_name,trial_ends_at,unsubscribe_token,edition,unsubscribed`)).json();
+    + `&select=user_id,suite,email,first_name,trial_ends_at,current_period_end,unsubscribe_token,edition,unsubscribed`)).json();
   if (!rows.length) return json({ error: 'No subscription row for that address. Sign it up first.' }, 404);
   if (rows.length > 1) {
     return json({ error: `That address has ${rows.length} rows (${rows.map(r => r.suite).join(', ')}). Choose a suite.` }, 400);
   }
 
   const row = rows[0];
-  await sendTrialEmail(env, { ...row, editionOverride: edition }, day);
+  // A live row may not be lapsed yet, so a test of the "ended" emails shows today's date in its place.
+  const testRow = { ...row, editionOverride: edition };
+  if ((day === 31 || day === 32) && !testRow.current_period_end) testRow.current_period_end = new Date().toISOString();
+  await sendTrialEmail(env, testRow, day);
   // Deliberately no markEmailSent: this is a test send, so the real schedule is left exactly as it was.
   return json({
     sent: true, day, suite: row.suite, edition: edition || EDITIONS[row.suite] || row.edition || null,
@@ -394,7 +440,7 @@ function testSendPage() {
 <form id="f" style="display:grid;gap:14px;font:15px Georgia,serif">
 <label>Admin key<br><input id="key" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
 <label>Test address<br><input id="email" type="email" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
-<label>Email<br><select id="day" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="0">Day 0 — welcome</option><option value="7">Day 7 — mid-trial</option><option value="12">Day 12 — two days left</option><option value="14">Day 14 — trial ended</option></select></label>
+<label>Email<br><select id="day" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="0">Day 0 — welcome</option><option value="7">Day 7 — mid-trial</option><option value="12">Day 12 — two days left</option><option value="14">Day 14 — trial ended</option><option value="30">Win-back — trial ended 30 days ago</option><option value="31">Subscription ended</option><option value="32">Win-back — subscription ended 30 days ago</option></select></label>
 <label>Suite (only if the address has both)<br><select id="suite" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">Automatic</option><option value="business_us">Business US</option><option value="business_intl">Business International</option><option value="personal">Personal</option></select></label>
 <label>Business edition wording<br><select id="edition" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">As stored on the row</option><option value="us">US</option><option value="intl">International</option></select></label>
 <button type="submit" style="background:#1B3F6E;color:#fff;border:0;padding:12px 24px;border-radius:4px;font:15px Georgia,serif;cursor:pointer">Send now</button>
@@ -415,7 +461,7 @@ document.getElementById('f').addEventListener('submit', async function (e) {
       headers: { 'Content-Type': 'application/json', 'X-Admin-Key': document.getElementById('key').value },
       body: JSON.stringify(payload) });
     var j = await r.json();
-    out.textContent = j.sent ? 'Sent: Day ' + j.day + ', ' + j.suite + (j.note ? '. ' + j.note : '.') : (j.error || 'Failed.');
+    out.textContent = j.sent ? 'Sent: email ' + j.day + ', ' + j.suite + (j.note ? '. ' + j.note : '.') : (j.error || 'Failed.');
   } catch (err) { out.textContent = 'Could not reach the Worker.'; }
 });
 </script></body></html>`;
@@ -434,10 +480,10 @@ async function handleUnsubscribe(request, env, url) {
   if (request.method === 'POST') {
     await supa(env, 'PATCH', `subscriptions?unsubscribe_token=eq.${token}`,
       { Prefer: 'return=minimal' }, { unsubscribed: true });
-    return page('You are unsubscribed', 'You will not receive any more trial emails from CapPlan.');
+    return page('You are unsubscribed', 'You will not receive any more emails from CapPlan.');
   }
 
-  return page('Unsubscribe from CapPlan trial emails?', 'Confirm below and we will stop sending you trial emails.', 200,
+  return page('Unsubscribe from CapPlan emails?', 'Confirm below and we will stop sending you CapPlan emails.', 200,
     `<form method="POST"><button type="submit" style="background:#1B3F6E;color:#fff;border:0;padding:12px 24px;border-radius:4px;font:15px Georgia,serif;cursor:pointer">Confirm unsubscribe</button></form>`);
 }
 
@@ -471,11 +517,38 @@ async function findTrialsAtDay(env, day) {
   return (await supa(env, 'GET', q)).json();
 }
 
+// Who is due a lapse email today. Windows are by calendar day (UTC), and a sent flag stops repeats, so a
+// missed run can be caught the next day and older lapses are never emailed in a burst.
+async function findLapsed(env, kind) {
+  const dayStart = (daysAgo) => {
+    const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - daysAgo); return d.toISOString();
+  };
+  const common = `&unsubscribed=eq.false&email=not.is.null`
+    + `&select=user_id,suite,email,first_name,trial_ends_at,current_period_end,unsubscribe_token,edition`;
+
+  if (kind === 30) {
+    // Trial ended without payment: the trial ended 30 to 31 days ago and the row never became paid.
+    return (await supa(env, 'GET', `subscriptions?state=in.(trial_active,trial_expiring,trial_expired)`
+      + `&trial_ends_at=gte.${dayStart(31)}&trial_ends_at=lt.${dayStart(29)}`
+      + `&email_winback_sent=eq.false` + common)).json();
+  }
+  if (kind === 31) {
+    // Paid plan ended in the last two days.
+    return (await supa(env, 'GET', `subscriptions?state=eq.paid_lapsed`
+      + `&current_period_end=gte.${dayStart(1)}&current_period_end=lt.${new Date().toISOString()}`
+      + `&email_paid_ended_sent=eq.false` + common)).json();
+  }
+  // kind === 32: paid plan ended 30 to 31 days ago and the person has not come back.
+  return (await supa(env, 'GET', `subscriptions?state=eq.paid_lapsed`
+    + `&current_period_end=gte.${dayStart(31)}&current_period_end=lt.${dayStart(29)}`
+    + `&email_paid_winback_sent=eq.false` + common)).json();
+}
+
 async function markEmailSent(env, userId, suite, day) {
   await supa(env, 'PATCH',
     `subscriptions?user_id=eq.${encodeURIComponent(userId)}&suite=eq.${encodeURIComponent(suite)}`,
     { Prefer: 'return=minimal' },
-    { [`email_day_${day}_sent`]: true });
+    { [SENT_FLAG[day]]: true });
 }
 
 // ── Supabase ──────────────────────────────────────────────────────────────────
