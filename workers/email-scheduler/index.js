@@ -151,6 +151,15 @@ async function handleListSubscriptions(request, env) {
   const claims = await authenticate(request, env);
   if (!claims || !claims.sub) return json({ error: 'Unauthorized' }, 401);
 
+  // Self-heal: a paid row created by an older webhook may have no email stored. The sign-in token has it.
+  if (claims.email) {
+    try {
+      await supa(env, 'PATCH',
+        `subscriptions?user_id=eq.${encodeURIComponent(claims.sub)}&email=is.null`,
+        { Prefer: 'return=minimal' }, { email: claims.email });
+    } catch (e) { console.warn('email backfill failed', e && e.message); }
+  }
+
   // Only what the account pages need. Never email, unsubscribe_token or Stripe ids.
   const resp = await supa(env, 'GET',
     `subscriptions?user_id=eq.${encodeURIComponent(claims.sub)}`

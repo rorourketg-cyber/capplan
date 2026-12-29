@@ -349,6 +349,14 @@ async function syncSubscription(env, sub, hint) {
   const state = stateFor(sub, info);
   if (!state) return; // e.g. 'incomplete': nothing to record yet
 
+  // Later webhook events carry no email: take it from the Stripe customer so the row always has one.
+  if (!hint.email) {
+    try {
+      const cust = await stripe(env, 'GET', `/customers/${enc(sub.customer)}`);
+      if (cust && cust.email) hint = { ...hint, email: cust.email };
+    } catch (e) { console.warn('customer email lookup failed', e && e.message); }
+  }
+
   const periodEndSec = sub.current_period_end
     ?? (sub.items.data[0] && sub.items.data[0].current_period_end);
 
