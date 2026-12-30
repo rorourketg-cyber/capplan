@@ -138,6 +138,16 @@ export default {
       }
     }
 
+    // Failed-card grace period over: lapse plans whose first failed charge was more than 7 days ago.
+    try {
+      const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
+      await supa(env, 'PATCH',
+        `subscriptions?state=in.(paid_monthly,paid_annual)&payment_failed_at=lt.${cutoff}`,
+        { Prefer: 'return=minimal' }, { state: 'paid_lapsed' });
+    } catch (err) {
+      console.error('Grace lapse failed:', err.message);
+    }
+
     // Lapse emails: trial win-back (30), subscription ended (31), subscription win-back (32).
     for (const kind of LAPSE_EMAILS) {
       let rows = [];
@@ -192,7 +202,7 @@ async function handleListSubscriptions(request, env) {
   // Only what the account pages need. Never email, unsubscribe_token or Stripe ids.
   const resp = await supa(env, 'GET',
     `subscriptions?user_id=eq.${encodeURIComponent(claims.sub)}`
-    + `&select=suite,state,trial_started_at,trial_ends_at,stripe_price_id,current_period_end`);
+    + `&select=suite,state,trial_started_at,trial_ends_at,stripe_price_id,current_period_end,payment_failed_at`);
   return new Response(await resp.text(), {
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

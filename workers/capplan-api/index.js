@@ -346,8 +346,24 @@ async function syncSubscription(env, sub, hint) {
     return;
   }
 
-  const state = stateFor(sub, info);
+  let state = stateFor(sub, info);
   if (!state) return; // e.g. 'incomplete': nothing to record yet
+
+  // Failed-card grace period: remember when the first failure happened, clear it on recovery,
+  // and lapse the plan once the grace is over.
+  let paymentFailedAt;               // undefined = leave the column alone
+  if (sub.status === 'past_due') {
+    let first = null;
+    try {
+      const cur = await (await supa(env, 'GET',
+        `subscriptions?user_id=eq.${enc(userId)}&suite=eq.${enc(info.suite)}&select=payment_failed_at`)).json();
+      first = cur && cur[0] && cur[0].payment_failed_at;
+    } catch (e) { console.warn('grace lookup failed', e && e.message); }
+    paymentFailedAt = first || new Date().toISOString();
+    if (Date.now() - new Date(paymentFailedAt).getTime() > GRACE_DAYS * 86400000) state = 'paid_lapsed';
+  } else if (sub.status === 'active' || sub.status === 'trialing') {
+    paymentFailedAt = null;
+  }
 
   // Later webhook events carry no email: take it from the Stripe customer so the row always has one.
   if (!hint.email) {
@@ -370,10 +386,14 @@ async function syncSubscription(env, sub, hint) {
     current_period_end: periodEndSec ? new Date(periodEndSec * 1000).toISOString() : null,
   };
   if (hint.email) row.email = hint.email;
+  if (paymentFailedAt !== undefined) row.payment_failed_at = paymentFailedAt;
 
   await supa(env, 'POST', 'subscriptions?on_conflict=user_id,suite',
     { Prefer: 'resolution=merge-duplicates,return=minimal' }, row);
 }
+
+// Days a subscriber keeps access after a card fails, while Stripe retries the charge.
+const GRACE_DAYS = 7;
 
 function stateFor(sub, info) {
   switch (sub.status) {
@@ -383,6 +403,9 @@ function stateFor(sub, info) {
     case 'trialing':
       return 'trial_active';
     case 'past_due':
+      // A failed charge while Stripe is still retrying: keep the paid state for the grace period
+      // (syncSubscription records when the failure began and lapses the plan when the grace is over).
+      return info.period === 'monthly' ? 'paid_monthly' : 'paid_annual';
     case 'unpaid':
     case 'canceled':
     case 'incomplete_expired':

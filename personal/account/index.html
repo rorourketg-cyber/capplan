@@ -329,6 +329,8 @@ function render(sub){
     paid_cancelled: '<div class="upgrade-card green-grad"><div class="up-eyebrow">📅 Subscription ending</div><div class="up-title">You still have full access for now</div><div class="up-sub">Your access runs until the end of your billing period. Changed your mind?</div><div class="up-actions"><button class="up-btn white" onclick="CapPlanAuth.openBillingPortal()">Reactivate subscription →</button></div></div>'
   };
   up.innerHTML = upMap[sub.state] ? '<div style="margin-bottom:16px">'+upMap[sub.state]+'</div>' : '';
+  var payNote = (typeof CapPlanAuth!=='undefined' && CapPlanAuth.paymentNoticeHtml) ? CapPlanAuth.paymentNoticeHtml(sub) : '';
+  if(payNote) up.innerHTML = '<div style="margin-bottom:16px">'+payNote+'</div>' + up.innerHTML;
 }
 
 async function init(){

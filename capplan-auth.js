@@ -315,6 +315,10 @@ const CapPlanAuth = (() => {
       if (daysLeft <= 0)      state = 'trial_expired';
       else if (daysLeft <= 2) state = 'trial_expiring';
     }
+    // Grace over: a failed card past its 7 days is a lapsed plan, even if the daily clean-up has not run yet.
+    const _g = _graceEnds(row);
+    const _graceOver = !!_g && new Date(_g) < new Date();
+    if (_graceOver) state = 'paid_lapsed';
     return {
       state,
       email,
@@ -323,7 +327,40 @@ const CapPlanAuth = (() => {
       trialStartedAt: row.trial_started_at || null,
       trialEndsAt:    row.trial_ends_at    || null,
       renewsAt:       row.current_period_end || null,
+      graceEndsAt:    _graceOver ? null : _g,
     };
+  }
+
+  // A failed card keeps access for 7 days. Returns the date the grace ends, or null when there is no failed charge.
+  const GRACE_DAYS = 7;
+  function _graceEnds(row) {
+    if (!row || !row.payment_failed_at) return null;
+    if (row.state !== 'paid_monthly' && row.state !== 'paid_annual') return null;
+    return new Date(new Date(row.payment_failed_at).getTime() + GRACE_DAYS * 86400000).toISOString();
+  }
+  function _fmtDate(iso) {
+    try { return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; }
+  }
+  // The text of the Update card notice, or '' when nothing is wrong. Used by the account pages.
+  function paymentNoticeHtml(sub) {
+    if (!sub || !sub.graceEndsAt) return '';
+    return '<div style="background:#fff7e6;border:1px solid #f0c36d;border-radius:8px;padding:14px 18px;color:#5a3d00;font-size:14px;line-height:1.5;">'
+      + '<strong>Your last payment did not go through.</strong> Update your card by ' + _fmtDate(sub.graceEndsAt)
+      + ' to keep your access. '
+      + '<a href="#" onclick="CapPlanAuth.openBillingPortal();return false;" style="color:#1B3F6E;font-weight:600;">Update card &rarr;</a></div>';
+  }
+  // A slim bar across the top of a model page.
+  function _showPaymentBar(graceEndsAt) {
+    try {
+      if (document.getElementById('cp-pay-bar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'cp-pay-bar';
+      bar.style.cssText = 'background:#fff7e6;border-bottom:1px solid #f0c36d;color:#5a3d00;font:14px/1.4 Inter,system-ui,sans-serif;padding:10px 16px;text-align:center;';
+      bar.innerHTML = '<strong>Your last payment did not go through.</strong> Update your card by ' + _fmtDate(graceEndsAt)
+        + ' to keep your access. <a href="#" style="color:#1B3F6E;font-weight:600;">Update card &rarr;</a>';
+      bar.querySelector('a').onclick = function (e) { e.preventDefault(); openBillingPortal(); };
+      document.body.insertBefore(bar, document.body.firstChild);
+    } catch (e) {}
   }
 
   async function getSubscriberState(suite) {
@@ -368,6 +405,9 @@ const CapPlanAuth = (() => {
         if (daysLeft <= 0)      state = 'trial_expired';
         else if (daysLeft <= 2) state = 'trial_expiring';
       }
+      const _g = _graceEnds(row);
+      const _graceOver = !!_g && new Date(_g) < new Date();
+      if (_graceOver) state = 'paid_lapsed';
       result[row.suite] = {
         state,
         email,
@@ -376,6 +416,7 @@ const CapPlanAuth = (() => {
         trialStartedAt: row.trial_started_at   || null,
         trialEndsAt:    row.trial_ends_at       || null,
         renewsAt:       row.current_period_end  || null,
+        graceEndsAt:    _graceOver ? null : _g,
       };
     }
     return result;
@@ -542,7 +583,9 @@ const CapPlanAuth = (() => {
     let open = false;
     if (row) {
       if (['paid_monthly','paid_annual','paid_cancelled'].indexOf(row.state) !== -1) {
-        open = true;
+        const grace = _graceEnds(row);
+        open = !(grace && new Date(grace) < new Date());   // a failed card keeps access for the grace period
+        if (open && grace) _showPaymentBar(grace);
       } else if (row.state === 'trial_active' || row.state === 'trial_expiring') {
         open = !row.trial_ends_at || new Date(row.trial_ends_at) > new Date();
       }
@@ -738,6 +781,7 @@ const CapPlanAuth = (() => {
     getAllSubscriberStates,
     getActiveSuites,
     isReturningSignedOut,
+    paymentNoticeHtml,
     init,
     getDisplayName,
     getEdition,
