@@ -328,6 +328,8 @@ const CapPlanAuth = (() => {
       trialEndsAt:    row.trial_ends_at    || null,
       renewsAt:       row.current_period_end || null,
       graceEndsAt:    _graceOver ? null : _g,
+      failedPayment:  !!row.payment_failed_at,
+      endedAt:        row.payment_failed_at ? _graceEnds({ payment_failed_at: row.payment_failed_at, state: 'paid_monthly' }) : (row.current_period_end || null),
     };
   }
 
@@ -417,6 +419,8 @@ const CapPlanAuth = (() => {
         trialEndsAt:    row.trial_ends_at       || null,
         renewsAt:       row.current_period_end  || null,
         graceEndsAt:    _graceOver ? null : _g,
+        failedPayment:  !!row.payment_failed_at,
+        endedAt:        row.payment_failed_at ? _graceEnds({ payment_failed_at: row.payment_failed_at, state: 'paid_monthly' }) : (row.current_period_end || null),
       };
     }
     return result;
@@ -603,10 +607,19 @@ const CapPlanAuth = (() => {
         true);
       return false;
     }
+    const modelCount = info.suite === 'personal' ? '9' : '13';
+    // A paid plan that has ended (cancelled, or a failed card past its grace) is not offered a trial.
+    const planEnded = !!row && (row.state === 'paid_lapsed' || (!!_graceEnds(row) && new Date(_graceEnds(row)) < new Date()));
+    if (planEnded) {
+      _showGate(info, 'Your subscription has ended',
+        'Subscribe again to open all ' + modelCount + ' models. The first model stays free. Anything you saved stays in this browser on this device, and opens again when you subscribe.',
+        true);
+      return false;
+    }
     _showGate(info,
       trialOver ? 'Your free trial has ended' : 'Subscribe to open this model',
       trialOver
-        ? 'Your free trial has ended. Subscribe to keep using all ' + (info.suite === 'personal' ? '9' : '13') + ' models. The first model stays free. Anything you saved stays in this browser on this device, and opens again when you subscribe.'
+        ? 'Your free trial has ended. Subscribe to keep using all ' + modelCount + ' models. The first model stays free. Anything you saved stays in this browser on this device, and opens again when you subscribe.'
         : 'This model is part of the ' + info.label + ' subscription. Start a free trial from your account page or subscribe now.',
       true);
     return false;
