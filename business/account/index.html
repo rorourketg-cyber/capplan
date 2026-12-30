@@ -143,6 +143,15 @@ button{cursor:pointer;font-family:inherit}
 .action-label{font-size:14px;font-weight:600;color:var(--t1);display:block;margin-bottom:1px}
 .action-desc{font-size:12px;color:var(--t3)}
 .action-arrow{color:var(--t3);font-size:16px;font-weight:300}
+.nl-switch{position:relative;display:inline-block;width:42px;height:24px;flex-shrink:0}
+.nl-switch input{opacity:0;width:0;height:0}
+.nl-slider{position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:24px;transition:background .15s}
+.nl-slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .15s}
+.nl-switch input:checked + .nl-slider{background:var(--brand)}
+.nl-switch input:checked + .nl-slider:before{transform:translateX(18px)}
+.nl-switch input:disabled + .nl-slider{opacity:.5;cursor:default}
+.nl-switch input:focus-visible + .nl-slider{outline:2px solid var(--brand-mid);outline-offset:2px}
+
 
 /* access chips */
 .access-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px}
@@ -249,6 +258,35 @@ function fmt(iso){ if(!iso)return'—'; return new Date(iso).toLocaleDateString(
 function daysLeft(iso){ if(!iso)return 0; return Math.max(0,Math.ceil((new Date(iso)-new Date())/864e5)); }
 
 var HAS_BOTH_EDITIONS = false;
+// Business newsletter on/off. The choice is kept on the account (saved with the subscription), so it survives signing out.
+async function loadNewsletter(){
+  var row=document.getElementById('nl-row'), chk=document.getElementById('nl-chk'), desc=document.getElementById('nl-desc');
+  if(!row||!chk) return;
+  var tok=null; try{ tok=CapPlanAuth.getIdToken(); }catch(e){}
+  if(!tok) return;
+  try{
+    var r=await fetch('/api/newsletter',{headers:{Authorization:'Bearer '+tok}});
+    if(!r.ok) return;
+    var d=await r.json();
+    if(!d.eligible) return;
+    chk.checked=!!d.subscribed; chk.disabled=false; row.style.display='flex';
+    desc.textContent=d.subscribed?'On: you receive occasional articles on capital planning':'Off: you will not receive the newsletter';
+    chk.onchange=async function(){
+      var want=chk.checked; chk.disabled=true; desc.textContent='Saving…';
+      try{
+        var w=await fetch('/api/newsletter',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({subscribed:want})});
+        if(!w.ok) throw new Error('save failed');
+        var v=await w.json();
+        chk.checked=!!v.subscribed;
+        desc.textContent=v.subscribed?'On: you receive occasional articles on capital planning':'Off: you will not receive the newsletter';
+      }catch(e){
+        chk.checked=!want; desc.textContent='Could not save. Please try again.';
+      }
+      chk.disabled=false;
+    };
+  }catch(e){}
+}
+
 function render(sub){
   var dl = sub.trialEndsAt ? daysLeft(sub.trialEndsAt) : 0;
   var trialPct = sub.trialStartedAt ? Math.min(97,Math.max(4,(1-dl/14)*100)) : 50;
@@ -351,15 +389,19 @@ function render(sub){
     var other = ed==='us' ? 'intl' : 'us';
     actions.push({i:'➕',l:'Add the '+(other==='intl'?'International':'US')+' Edition', d:'A separate subscription: $37/month or $360/year', fn:"location.href='/subscribe.html?suite=business&edition="+other+"'"});
   }
+  actions.push({html:'<div class="action-item" id="nl-row" style="cursor:default;display:none"><div class="action-item-left"><span class="action-icon">📰</span><div><span class="action-label">Business newsletter</span><span class="action-desc" id="nl-desc">Occasional articles on capital planning</span></div></div><label class="nl-switch" aria-label="Business newsletter"><input type="checkbox" id="nl-chk" disabled><span class="nl-slider"></span></label></div>'});
   actions.push({i:'🔒',l:'Change password', d:'Update your login credentials',                   fn:'CapPlanAuth.changePassword()'});
   actions.push({i:'📧',l:'Update email',    d:'Change the email address on your account',        fn:'CapPlanAuth.changeEmail()'});
   actions.push({i:'🗑️',l:'Delete account', d:'Permanently remove your account and all data',    fn:'CapPlanAuth.deleteAccount()'});
   document.getElementById('actionList').innerHTML = actions.map(function(a){
+    if(a.html) return a.html;
     return '<div class="action-item" onclick="'+a.fn+'">' +
       '<div class="action-item-left"><span class="action-icon">'+a.i+'</span>' +
       '<div><span class="action-label">'+a.l+'</span><span class="action-desc">'+a.d+'</span></div>' +
       '</div><span class="action-arrow">›</span></div>';
   }).join('');
+
+  loadNewsletter();
 
   // Upgrade prompt
   var up = document.getElementById('upgradePrompt');
