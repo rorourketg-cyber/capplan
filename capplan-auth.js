@@ -818,6 +818,9 @@ const CapPlanAuth = (() => {
       const q = new URLSearchParams(window.location.search);
       if (q.get('signin') === '1' && !q.get('code') && !getIdToken()) {
         sessionStorage.setItem('cp_return', window.location.pathname);
+        // Hide the page while the sign-in redirect starts, so the models list does not flash first.
+        document.documentElement.style.visibility = 'hidden';
+        setTimeout(function () { document.documentElement.style.visibility = ''; }, 6000);
         login();
       }
     } catch (e) {}
