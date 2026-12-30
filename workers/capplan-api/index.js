@@ -170,7 +170,7 @@ async function handleCheckout(request, env) {
     'subscription_data[metadata][auth0_user_id]': userId,
     'subscription_data[metadata][suite]': suite,
     ...(discount ? {} : { allow_promotion_codes: 'true' }),
-    success_url: `${SITE}/account/?checkout=success&suite=${suite}`,
+    success_url: `${SITE}/payment-received.html?suite=${suite}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url:  `${SITE}/${suite === 'personal' ? 'personal' : 'business'}-editions.html`,
   });
   return json({ url: session.url });
@@ -193,7 +193,18 @@ async function handleEdition(request, env) {
     return json({ edition: body.edition });
   }
   const rows = (await getRows(env, claims.sub)).filter(r => BUSINESS_SUITES.includes(r.suite));
-  return json({ edition: rows.length === 1 ? EDITION_OF[rows[0].suite] : null });
+  const out = { edition: rows.length === 1 ? EDITION_OF[rows[0].suite] : null };
+  // The Payment received page asks what a finished checkout charged. Only the person who made it can read it.
+  const sid = new URL(request.url).searchParams.get('session');
+  if (sid && /^cs_[A-Za-z0-9_]+$/.test(sid)) {
+    try {
+      const sess = await stripe(env, 'GET', `/checkout/sessions/${enc(sid)}`);
+      if (sess && sess.client_reference_id === claims.sub) {
+        out.payment = { amount: sess.amount_total, currency: sess.currency, paid: sess.payment_status === 'paid' };
+      }
+    } catch (e) { console.warn('checkout session lookup failed', e && e.message); }
+  }
+  return json(out);
 }
 
 // Business newsletter preference. GET -> {eligible, subscribed}; POST {subscribed:boolean} updates it.
