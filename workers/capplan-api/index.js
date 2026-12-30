@@ -171,7 +171,7 @@ async function handleCheckout(request, env) {
     'subscription_data[metadata][suite]': suite,
     ...(discount ? {} : { allow_promotion_codes: 'true' }),
     success_url: `${SITE}/payment-received.html?suite=${suite}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url:  `${SITE}/${suite === 'personal' ? 'personal' : 'business'}-editions.html`,
+    cancel_url:  `${SITE}/checkout-cancelled.html?suite=${suite}`,
   });
   return json({ url: session.url });
 }
