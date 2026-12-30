@@ -43,6 +43,11 @@ const CapPlanAuth = (() => {
    * Build an Auth0 authorize URL.
    * @param {Object} params  Extra query params (e.g. screen_hint, state)
    */
+  // Where to go after sign-in, also sent to Auth0 as its state value so it comes back with the sign-in code.
+  let _returnState = '';
+  let _callbackReturn = '';
+  const RETURN_RE = /^\/[A-Za-z0-9_\-\/\.]*(\?edition=(us|intl))?$/;
+
   function buildAuthorizeURL(params = {}) {
     const base = `https://${AUTH0_DOMAIN}/authorize`;
     const defaults = {
@@ -51,6 +56,7 @@ const CapPlanAuth = (() => {
       redirect_uri:  REDIRECT_URI,
       scope:         'openid profile email',
     };
+    if (_returnState) defaults.state = _returnState;
     const merged = Object.assign({}, defaults, params);
     return base + '?' + new URLSearchParams(merged).toString();
   }
@@ -105,6 +111,8 @@ const CapPlanAuth = (() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     if (!code) return null;
+    const st = params.get('state') || '';
+    if (st && RETURN_RE.test(st) && st.indexOf('//') === -1) _callbackReturn = st;
 
     const resp = await fetch(`https://${AUTH0_DOMAIN}/oauth/token`, {
       method: 'POST',
@@ -234,7 +242,8 @@ const CapPlanAuth = (() => {
     // Came from an email link (?signin=1): go back to the page they clicked, now signed in.
     let back = null;
     try { back = sessionStorage.getItem('cp_return'); sessionStorage.removeItem('cp_return'); } catch(e) {}
-    if (back && /^\/[A-Za-z0-9_\-\/\.]*(\?edition=(us|intl))?$/.test(back) && back.indexOf('//') === -1) {
+    if (!back) back = _callbackReturn;   // browser storage lost: use the copy Auth0 sent back
+    if (back && RETURN_RE.test(back) && back.indexOf('//') === -1) {
       window.location.replace(back);
       return new Promise(() => {});
     }
@@ -820,6 +829,7 @@ const CapPlanAuth = (() => {
         // Keep the edition (?edition=us|intl) so a Business email lands on the right edition's tab.
         const ed = q.get('edition');
         sessionStorage.setItem('cp_return', window.location.pathname + (ed === 'us' || ed === 'intl' ? '?edition=' + ed : ''));
+        _returnState = window.location.pathname + (ed === 'us' || ed === 'intl' ? '?edition=' + ed : '');
         // Hide the page while the sign-in redirect starts, so the models list does not flash first.
         document.documentElement.style.visibility = 'hidden';
         setTimeout(function () { document.documentElement.style.visibility = ''; }, 6000);
