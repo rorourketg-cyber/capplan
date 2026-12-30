@@ -131,7 +131,15 @@ h1{font-family:'Playfair Display',Georgia,serif;font-size:28px;line-height:1.2;t
     }catch(e){ return null; }
   }
 
+  // Ask the email Worker to send the confirmation email. It sends once per purchase, so repeat calls are harmless.
+  function sendConfirmationEmail(){
+    try{
+      fetch('/api/email/payment-received', {method:'POST', headers:{Authorization:'Bearer '+CapPlanAuth.getIdToken(), 'Content-Type':'application/json'}, body:'{}'}).catch(function(){});
+    }catch(e){}
+  }
+
   function render(st){
+    sendConfirmationEmail();
     var cadence = st.state==='paid_annual' ? 'annual' : 'monthly';
     var rows = [
       ['Plan', S.label + ' · ' + (cadence==='annual' ? 'Annual' : 'Monthly')]

@@ -418,6 +418,8 @@ async function syncSubscription(env, sub, hint) {
   };
   if (hint.email) row.email = hint.email;
   if (paymentFailedAt !== undefined) row.payment_failed_at = paymentFailedAt;
+  // A plan that has ended lets the next purchase send a fresh payment-received email.
+  if (state === 'paid_lapsed') row.email_paid_received_sent = false;
 
   await supa(env, 'POST', 'subscriptions?on_conflict=user_id,suite',
     { Prefer: 'resolution=merge-duplicates,return=minimal' }, row);

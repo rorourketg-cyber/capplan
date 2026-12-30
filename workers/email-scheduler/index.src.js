@@ -36,6 +36,7 @@ const EMAIL_DAYS = [7, 12, 14];
 const SENT_FLAG = {
   0: 'email_day_0_sent', 7: 'email_day_7_sent', 12: 'email_day_12_sent', 14: 'email_day_14_sent',
   30: 'email_winback_sent', 31: 'email_paid_ended_sent', 32: 'email_paid_winback_sent',
+  40: 'email_paid_received_sent',
 };
 const LAPSE_EMAILS = [30, 31, 32];
 const TRIAL_DAYS = 14;
@@ -60,6 +61,7 @@ const TEMPLATES = {
   'Biz_Email_5_TrialWinback.html':       BIZ_EMAIL_5,
   'Biz_Email_6_PaidEnded.html':          BIZ_EMAIL_6,
   'Biz_Email_7_PaidWinback.html':        BIZ_EMAIL_7,
+  'Biz_Email_8_PaymentReceived.html':    BIZ_EMAIL_8,
   'Personal_Email_1_Day0_Welcome.html':  PER_EMAIL_1,
   'Personal_Email_2_Day7_MidTrial.html': PER_EMAIL_2,
   'Personal_Email_3_Day12_Urgency.html': PER_EMAIL_3,
@@ -67,6 +69,7 @@ const TEMPLATES = {
   'Personal_Email_5_TrialWinback.html':  PER_EMAIL_5,
   'Personal_Email_6_PaidEnded.html':     PER_EMAIL_6,
   'Personal_Email_7_PaidWinback.html':   PER_EMAIL_7,
+  'Personal_Email_8_PaymentReceived.html': PER_EMAIL_8,
 };
 
 const SUBJECTS = {
@@ -77,6 +80,7 @@ const SUBJECTS = {
   30: 'CapPlan is here when you are ready',
   31: 'Your CapPlan subscription has ended',
   32: 'CapPlan is here when you need it',
+  40: 'Thank you. Your CapPlan subscription is active',
 };
 
 function templateFor(suite, day) {
@@ -89,8 +93,9 @@ function templateFor(suite, day) {
     30: 'TrialWinback',
     31: 'PaidEnded',
     32: 'PaidWinback',
+    40: 'PaymentReceived',
   };
-  const n = { 0: 1, 7: 2, 12: 3, 14: 4, 30: 5, 31: 6, 32: 7 }[day];
+  const n = { 0: 1, 7: 2, 12: 3, 14: 4, 30: 5, 31: 6, 32: 7, 40: 8 }[day];
   return `${prefix}_${n}_${names[day]}.html`;
 }
 
@@ -104,6 +109,9 @@ export default {
     }
     if (url.pathname === '/api/subscriptions' && request.method === 'GET') {
       return handleListSubscriptions(request, env);
+    }
+    if (url.pathname === '/api/email/payment-received' && request.method === 'POST') {
+      return handlePaymentReceived(request, env);
     }
     if (url.pathname === '/api/email/unsubscribe' &&
         (request.method === 'GET' || request.method === 'POST')) {
@@ -143,9 +151,17 @@ export default {
       const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
       await supa(env, 'PATCH',
         `subscriptions?state=in.(paid_monthly,paid_annual)&payment_failed_at=lt.${cutoff}`,
-        { Prefer: 'return=minimal' }, { state: 'paid_lapsed' });
+        { Prefer: 'return=minimal' }, { state: 'paid_lapsed', email_paid_received_sent: false });
     } catch (err) {
       console.error('Grace lapse failed:', err.message);
+    }
+
+    // Payment-received emails the page did not trigger (tab closed early, or the call failed).
+    try {
+      const sent = await sendPendingPaymentEmails(env, null);
+      console.log(`Payment received emails: sent ${sent}`);
+    } catch (err) {
+      console.error('Payment received sweep failed:', err.message);
     }
 
     // Lapse emails: trial win-back (30), subscription ended (31), subscription win-back (32).
@@ -297,18 +313,73 @@ async function sendTrialEmail(env, row, day) {
           { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Halifax' })
       : '',
     unsubscribe_token: row.unsubscribe_token || '',
+    ...(day === 40 ? paymentVars(row) : {}),
   });
 
+  // The payment-received email is an account message, so it carries no unsubscribe link or header.
   const unsubUrl = `${SITE}/api/email/unsubscribe?token=${row.unsubscribe_token}`;
   await sendEmail(env, {
     to: row.email,
     subject: SUBJECTS[day],
     html,
-    headers: {
+    headers: day === 40 ? undefined : {
       'List-Unsubscribe':      `<${unsubUrl}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   });
+}
+
+// Wording values for the payment-received email. The rate shown is the regular renewal rate.
+const RATES = {
+  business: { paid_monthly: '$37/month', paid_annual: '$360/year' },
+  personal: { paid_monthly: '$12/month', paid_annual: '$120/year' },
+};
+function paymentVars(row) {
+  const annual = row.state === 'paid_annual';
+  const stream = row.suite === 'personal' ? 'personal' : 'business';
+  const ed = editionOf(row);
+  return {
+    plan_name:     annual ? 'Annual' : 'Monthly',
+    renewal_rate:  RATES[stream][annual ? 'paid_annual' : 'paid_monthly'],
+    renewal_date:  new Date(row.current_period_end || Date.now()).toLocaleDateString('en-US',
+                     { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Halifax' }),
+    account_email: row.email || '',
+    edition_name:  ed === 'intl' ? 'International Edition' : ed === 'us' ? 'US Edition' : '',
+  };
+}
+
+// Send the payment-received email once per purchase. A row is claimed before sending (the flag flips from
+// false to true in one database step), so two callers at the same moment can never both send. If sending
+// fails, the claim is released so the daily run tries again.
+async function sendPendingPaymentEmails(env, userId) {
+  const who = userId ? `user_id=eq.${encodeURIComponent(userId)}&` : '';
+  const due = await (await supa(env, 'GET',
+    `subscriptions?${who}state=in.(paid_monthly,paid_annual)&email_paid_received_sent=eq.false&email=not.is.null`
+    + `&select=user_id,suite`)).json();
+  let sent = 0;
+  for (const d of due) {
+    const idFilter = `user_id=eq.${encodeURIComponent(d.user_id)}&suite=eq.${encodeURIComponent(d.suite)}`;
+    const claimed = await (await supa(env, 'PATCH',
+      `subscriptions?${idFilter}&state=in.(paid_monthly,paid_annual)&email_paid_received_sent=eq.false`,
+      { Prefer: 'return=representation' }, { email_paid_received_sent: true })).json();
+    if (!claimed.length) continue;
+    try {
+      await sendTrialEmail(env, claimed[0], 40);
+      sent++;
+    } catch (err) {
+      console.error(`Payment received email failed for ${d.user_id}:`, err.message);
+      await supa(env, 'PATCH', `subscriptions?${idFilter}`, { Prefer: 'return=minimal' }, { email_paid_received_sent: false });
+    }
+  }
+  return sent;
+}
+
+// Called by the Payment received page once the signed-in person's plan shows as paid.
+async function handlePaymentReceived(request, env) {
+  const claims = await authenticate(request, env);
+  if (!claims || !claims.sub) return json({ error: 'Unauthorized' }, 401);
+  const sent = await sendPendingPaymentEmails(env, claims.sub);
+  return json({ sent: sent > 0 });
 }
 
 // Where "Go to your models" should land: the subscriber's own edition when we know it.
@@ -370,7 +441,7 @@ async function sendEmail(env, { to, subject, html, headers }) {
 // Lets the owner send any trial email to a test row straight away, instead of waiting 7 to 14 days.
 // Three locks: the secrets must be set, the caller must hold ADMIN_KEY, and the address must be a test address.
 
-const TEST_DAYS = [0, 7, 12, 14, 30, 31, 32];
+const TEST_DAYS = [0, 7, 12, 14, 30, 31, 32, 40];
 
 async function handleTestSend(request, env) {
   if (request.method === 'GET') return testSendPage();
@@ -400,7 +471,7 @@ async function handleTestSend(request, env) {
   const rows = await (await supa(env, 'GET',
     `subscriptions?email=eq.${encodeURIComponent(email)}`
     + (suite ? `&suite=eq.${suite}` : '')
-    + `&select=user_id,suite,email,first_name,trial_ends_at,current_period_end,unsubscribe_token,edition,unsubscribed`)).json();
+    + `&select=user_id,suite,state,email,first_name,trial_ends_at,current_period_end,unsubscribe_token,edition,unsubscribed`)).json();
   if (!rows.length) return json({ error: 'No subscription row for that address. Sign it up first.' }, 404);
   if (rows.length > 1) {
     return json({ error: `That address has ${rows.length} rows (${rows.map(r => r.suite).join(', ')}). Choose a suite.` }, 400);
@@ -450,7 +521,7 @@ function testSendPage() {
 <form id="f" style="display:grid;gap:14px;font:15px Georgia,serif">
 <label>Admin key<br><input id="key" type="password" autocomplete="off" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
 <label>Test address<br><input id="email" type="email" required style="width:100%;box-sizing:border-box;padding:9px;font:15px Georgia,serif"></label>
-<label>Email<br><select id="day" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="0">Day 0 — welcome</option><option value="7">Day 7 — mid-trial</option><option value="12">Day 12 — two days left</option><option value="14">Day 14 — trial ended</option><option value="30">Win-back — trial ended 30 days ago</option><option value="31">Subscription ended</option><option value="32">Win-back — subscription ended 30 days ago</option></select></label>
+<label>Email<br><select id="day" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="0">Day 0 — welcome</option><option value="7">Day 7 — mid-trial</option><option value="12">Day 12 — two days left</option><option value="14">Day 14 — trial ended</option><option value="30">Win-back — trial ended 30 days ago</option><option value="31">Subscription ended</option><option value="32">Win-back — subscription ended 30 days ago</option><option value="40">Payment received</option></select></label>
 <label>Suite (only if the address has both)<br><select id="suite" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">Automatic</option><option value="business_us">Business US</option><option value="business_intl">Business International</option><option value="personal">Personal</option></select></label>
 <label>Business edition wording<br><select id="edition" style="width:100%;padding:9px;font:15px Georgia,serif"><option value="">As stored on the row</option><option value="us">US</option><option value="intl">International</option></select></label>
 <button type="submit" style="background:#1B3F6E;color:#fff;border:0;padding:12px 24px;border-radius:4px;font:15px Georgia,serif;cursor:pointer">Send now</button>
