@@ -6,9 +6,9 @@ compatibility_date = "2024-01-01"
 FROM_EMAIL = "CapPlan <noreply@capplan.online>"
 REPLY_TO   = "capplan.online@gmail.com"
 
-# Runs daily at 8am UTC
+# Daily at 8am UTC (trial and lapse emails) and hourly at :15 (payment notices only)
 [triggers]
-crons = ["0 8 * * *"]
+crons = ["0 8 * * *", "15 * * * *"]
 
 [[routes]]
 pattern = "capplan.online/api/email/*"

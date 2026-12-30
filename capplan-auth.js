@@ -234,7 +234,7 @@ const CapPlanAuth = (() => {
     // Came from an email link (?signin=1): go back to the page they clicked, now signed in.
     let back = null;
     try { back = sessionStorage.getItem('cp_return'); sessionStorage.removeItem('cp_return'); } catch(e) {}
-    if (back && /^\/[A-Za-z0-9_\-\/\.]*$/.test(back) && back.indexOf('//') === -1) {
+    if (back && /^\/[A-Za-z0-9_\-\/\.]*(\?edition=(us|intl))?$/.test(back) && back.indexOf('//') === -1) {
       window.location.replace(back);
       return new Promise(() => {});
     }
@@ -817,7 +817,9 @@ const CapPlanAuth = (() => {
     try {
       const q = new URLSearchParams(window.location.search);
       if (q.get('signin') === '1' && !q.get('code') && !getIdToken()) {
-        sessionStorage.setItem('cp_return', window.location.pathname);
+        // Keep the edition (?edition=us|intl) so a Business email lands on the right edition's tab.
+        const ed = q.get('edition');
+        sessionStorage.setItem('cp_return', window.location.pathname + (ed === 'us' || ed === 'intl' ? '?edition=' + ed : ''));
         // Hide the page while the sign-in redirect starts, so the models list does not flash first.
         document.documentElement.style.visibility = 'hidden';
         setTimeout(function () { document.documentElement.style.visibility = ''; }, 6000);
