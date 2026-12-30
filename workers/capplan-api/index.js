@@ -189,22 +189,25 @@ async function handleEdition(request, env) {
   if (request.method === 'POST') {
     let body = {};
     try { body = await request.json(); } catch (e) {}
+    // The Payment received page asks what a finished checkout charged (sent in the body, because the
+    // route does not take a query string). Only the person who made the checkout can read it.
+    if (typeof body.session === 'string') {
+      const out = {};
+      if (/^cs_[A-Za-z0-9_]+$/.test(body.session)) {
+        try {
+          const sess = await stripe(env, 'GET', `/checkout/sessions/${enc(body.session)}`);
+          if (sess && sess.client_reference_id === claims.sub) {
+            out.payment = { amount: sess.amount_total, currency: sess.currency, paid: sess.payment_status === 'paid' };
+          }
+        } catch (e) { console.warn('checkout session lookup failed', e && e.message); }
+      }
+      return json(out);
+    }
     if (body.edition !== 'us' && body.edition !== 'intl') return json({ error: 'Bad request' }, 400);
     return json({ edition: body.edition });
   }
   const rows = (await getRows(env, claims.sub)).filter(r => BUSINESS_SUITES.includes(r.suite));
-  const out = { edition: rows.length === 1 ? EDITION_OF[rows[0].suite] : null };
-  // The Payment received page asks what a finished checkout charged. Only the person who made it can read it.
-  const sid = new URL(request.url).searchParams.get('session');
-  if (sid && /^cs_[A-Za-z0-9_]+$/.test(sid)) {
-    try {
-      const sess = await stripe(env, 'GET', `/checkout/sessions/${enc(sid)}`);
-      if (sess && sess.client_reference_id === claims.sub) {
-        out.payment = { amount: sess.amount_total, currency: sess.currency, paid: sess.payment_status === 'paid' };
-      }
-    } catch (e) { console.warn('checkout session lookup failed', e && e.message); }
-  }
-  return json(out);
+  return json({ edition: rows.length === 1 ? EDITION_OF[rows[0].suite] : null });
 }
 
 // Business newsletter preference. GET -> {eligible, subscribed}; POST {subscribed:boolean} updates it.

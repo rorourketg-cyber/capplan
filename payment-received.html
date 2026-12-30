@@ -117,7 +117,7 @@ h1{font-family:'Playfair Display',Georgia,serif;font-size:28px;line-height:1.2;t
     if(!sessionId) return;
     try{
       var tok = CapPlanAuth.getIdToken();
-      var r = await fetch('/api/edition?session=' + encodeURIComponent(sessionId), {headers:{Authorization:'Bearer '+tok}});
+      var r = await fetch('/api/edition', {method:'POST', headers:{Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body:JSON.stringify({session:sessionId})});
       if(r.ok){ var d = await r.json(); if(d && d.payment && d.payment.paid) payment = d.payment; }
     }catch(e){}
   }
