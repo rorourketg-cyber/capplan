@@ -73,6 +73,13 @@ const CapPlanAuth = (() => {
   function login(email = '') {
     const params = {};
     if (email) params.login_hint = email;
+    // Come back to the page the visitor was on (model lists and model pages), not the account page.
+    try {
+      const here = window.location.pathname;
+      if (!sessionStorage.getItem('cp_return') && /^\/(business|personal)\//.test(here) && here.indexOf('/account/') === -1) {
+        sessionStorage.setItem('cp_return', here);
+      }
+    } catch (e) {}
     window.location.replace(buildAuthorizeURL(params));
     return new Promise(() => {});
   }
@@ -136,6 +143,9 @@ const CapPlanAuth = (() => {
   function _isReturning() {
     try { return localStorage.getItem('cp_returning') === '1'; } catch(e) { return false; }
   }
+
+  // True in a fresh tab of a browser that has signed in before: the visitor has an account but no session here.
+  function isReturningSignedOut() { return !getIdToken() && _isReturning(); }
 
   // A returning visitor in a fresh tab has no session yet. Don't offer them a trial; offer sign-in.
   function _applyReturning() {
@@ -727,6 +737,7 @@ const CapPlanAuth = (() => {
     getSubscriberState,
     getAllSubscriberStates,
     getActiveSuites,
+    isReturningSignedOut,
     init,
     getDisplayName,
     getEdition,

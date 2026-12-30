@@ -299,6 +299,7 @@ a{color:inherit;text-decoration:none}
 var SUITE_ID = 'business_intl';
 var FREE_MODEL_FILE = 'intl_model1.html';
 var billing = 'monthly';
+function RET(){return typeof CapPlanAuth!=='undefined' && typeof CapPlanAuth.isReturningSignedOut==='function' && CapPlanAuth.isReturningSignedOut();}
 var isMember = false; // set true after auth check confirms active subscription
 
 var MODELS = {
@@ -488,7 +489,7 @@ function renderResult(mid, el, isAlso){
     // Non-subscriber — show subscribe CTA
     actionHtml =
       '<div class="suite-badge">This model is included in Full Suite</div><br>'+
-      '<button class="btn-primary" onclick="startCheckout(\''+esc(m.file)+'\')">Subscribe and open '+esc(m.title)+' &rarr;</button>'+
+      '<button class="btn-primary" onclick="startCheckout(\''+esc(m.file)+'\')">'+(RET()?'Sign in to open ':'Subscribe and open ')+esc(m.title)+' &rarr;</button>'+
       '<p class="free-note">Not ready to subscribe? <a href="'+FREE_MODEL_FILE+'">Asset Purchase Analysis</a> is always free.</p>';
   }
 

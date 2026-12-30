@@ -396,6 +396,7 @@ img{max-width:100%}
 var SUITE_ID = 'personal';
 var FREE_MODEL = 'personal1.html';
 var billing = 'monthly';
+function RET(){return typeof CapPlanAuth!=='undefined' && typeof CapPlanAuth.isReturningSignedOut==='function' && CapPlanAuth.isReturningSignedOut();}
 var isMember = false;
 var currentBrowserModel = null;
 
@@ -561,7 +562,7 @@ function renderResult(model){
     actionHtml='<button class="btn-open" onclick="openModel(\''+esc(model.file)+'\')">Open '+esc(model.title)+' &rarr;</button>';
   }else{
     actionHtml='<div class="suite-incl">Included in Full Suite</div>'
-      +'<button class="btn-subscribe" onclick="startCheckout(\''+esc(model.file)+'\')">Subscribe and open &rarr;</button>'
+      +'<button class="btn-subscribe" onclick="startCheckout(\''+esc(model.file)+'\')">'+(RET()?'Sign in to open':'Subscribe and open')+' &rarr;</button>'
       +'<p class="result-free-note">Or try <a href="'+FREE_MODEL+'">"Should I Buy This?"</a> free — no sign-up needed.</p>';
   }
   html+=actionHtml;
@@ -629,9 +630,9 @@ function onModelSelect(mid){
     btn.className='mbp-btn';
     freeNote.textContent='';
   }else{
-    btn.textContent='Subscribe and open →';
+    btn.textContent=RET()?'Sign in to open →':'Subscribe and open →';
     btn.className='mbp-btn sub';
-    freeNote.textContent='Included in Full Suite — 2-week free trial available';
+    freeNote.textContent=RET()?'Welcome back — sign in to continue':'Included in Full Suite — 2-week free trial available';
   }
 }
 
