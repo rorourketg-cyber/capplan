@@ -409,6 +409,7 @@ async function _initPage(){
     console.warn('initPage error:', e);
   }
 
+  try{ if(typeof CapPlanAuth!=='undefined' && CapPlanAuth.showSignedInHeader) CapPlanAuth.showSignedInHeader(); }catch(e){}
   renderFinder();
 }
 

@@ -485,6 +485,7 @@ async function _initPage(){
       document.getElementById('pricing-card').style.display='none';
     }
   }catch(e){console.warn('initPage:',e);}
+  try{ if(typeof CapPlanAuth!=='undefined' && CapPlanAuth.showSignedInHeader) CapPlanAuth.showSignedInHeader(); }catch(e){}
   render();
 }
 

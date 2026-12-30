@@ -648,6 +648,16 @@ const CapPlanAuth = (() => {
       return signUp(email);   // returns to /account/, where handleCallback finishes the job
     }
 
+    // A person whose trial or plan has already ended cannot start another trial: send them to Subscribe.
+    try {
+      const _st = await getSubscriberState(suiteId);
+      if (_st && (_st.state === 'trial_expired' || _st.state === 'paid_lapsed')) {
+        const ed0 = _editionFromSuiteId(suiteId);
+        window.location.href = '/subscribe.html?suite=' + (suiteId === 'personal' ? 'personal' : 'business') + (ed0 ? '&edition=' + ed0 : '');
+        return new Promise(() => {});
+      }
+    } catch (e) { /* fall through to the normal start */ }
+
     const resp = await fetch('/api/email/welcome', {
       method: 'POST',
       headers: {
@@ -749,6 +759,22 @@ const CapPlanAuth = (() => {
    * Returns the list of suite IDs the current user has active access to.
    * Model pages call this on load to decide whether to show content or gate.
    */
+  // Someone signed in who has no open plan (for example an ended trial) still sees who they are signed in as,
+  // with My account and Sign out, not Sign in and Start free trial.
+  function showSignedInHeader() {
+    try {
+      const t = getIdToken(); if (!t) return;
+      const c = decodeJWT(t) || {};
+      document.querySelectorAll('.hdr-signin, .hdr-trial').forEach(el => { el.style.display = 'none'; });
+      const m = document.querySelector('.hdr-member');
+      if (m) {
+        m.style.display = 'flex';
+        const n = m.querySelector('.hdr-member-name, .hdr-mname');
+        if (n && !n.textContent) n.textContent = c.email || '';
+      }
+    } catch (e) {}
+  }
+
   async function getActiveSuites() {
     try {
       const idToken = getIdToken();
@@ -794,6 +820,7 @@ const CapPlanAuth = (() => {
     getSubscriberState,
     getAllSubscriberStates,
     getActiveSuites,
+    showSignedInHeader,
     isReturningSignedOut,
     paymentNoticeHtml,
     init,
