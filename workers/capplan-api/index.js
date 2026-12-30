@@ -373,8 +373,10 @@ async function syncSubscription(env, sub, hint) {
     } catch (e) { console.warn('customer email lookup failed', e && e.message); }
   }
 
-  const periodEndSec = sub.current_period_end
+  let periodEndSec = sub.current_period_end
     ?? (sub.items.data[0] && sub.items.data[0].current_period_end);
+  // A plan ended early (cancelled at once) lost access when Stripe ended it, not at the old period end.
+  if (state === 'paid_lapsed' && sub.ended_at && (!periodEndSec || sub.ended_at < periodEndSec)) periodEndSec = sub.ended_at;
 
   const row = {
     user_id: userId,
