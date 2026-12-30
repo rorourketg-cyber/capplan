@@ -757,7 +757,8 @@ const CapPlanAuth = (() => {
       const rows = await _fetchSubscriptions(claims?.sub);
       const openStates = ['trial_active','trial_expiring','paid_monthly','paid_annual','paid_cancelled'];
       const out = [];
-      rows.filter(r => openStates.includes(r.state)).forEach(r => {
+      // Use the state worked out from the dates: an expired trial or a failed card past its grace is no longer open.
+      rows.filter(r => openStates.includes(_stateFromRow(r).state)).forEach(r => {
         out.push(r.suite);
         // Business pages that are not edition-specific (Ask Bob, Deep Background) ask for plain 'business':
         // any Business edition qualifies.
