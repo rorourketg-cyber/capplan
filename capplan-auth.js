@@ -737,6 +737,21 @@ const CapPlanAuth = (() => {
     }).then(() => logout());
   }
 
+  // Resume a plan that was cancelled but still has paid days left. Resolves {ok, renewsAt} or throws a readable message.
+  async function resumeSubscription(suite) {
+    const t = getIdToken();
+    if (!t) { login(); return new Promise(() => {}); }
+    const r = await fetch('/api/billing-portal', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'resume', suite }),
+    });
+    let d = {};
+    try { d = await r.json(); } catch (e) {}
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Could not resume your subscription. Please try again.');
+    return d;
+  }
+
   async function openBillingPortal() {
     // Ask the server for a portal session for this subscriber, so they land straight in their portal.
     // If that is not possible, fall back to Stripe's own login page.
@@ -836,6 +851,7 @@ const CapPlanAuth = (() => {
     changeEmail,
     deleteAccount,
     openBillingPortal,
+    resumeSubscription,
     openPortal: openBillingPortal,
   };
 

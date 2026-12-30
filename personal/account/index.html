@@ -227,6 +227,21 @@ a.access-chip{text-decoration:none;cursor:pointer}
 <script src="/capplan-auth.js"></script>
 <script>
 function fmt(iso){if(!iso)return'—';return new Date(iso).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});}
+// Resume a cancelled plan in one click: confirm on the card, then refresh the page.
+async function resumePlan(btn, suite){
+  var card = btn.closest('.upgrade-card'), sub = card.querySelector('.up-sub');
+  btn.disabled = true; btn.textContent = 'Resuming…';
+  try{
+    var d = await CapPlanAuth.resumeSubscription(suite);
+    card.innerHTML = '<div class="up-eyebrow">✓ Subscription resumed</div><div class="up-title">Your subscription will continue</div><div class="up-sub">' +
+      (d.renewsAt ? 'Your next renewal is on ' + fmt(d.renewsAt) + '. ' : '') + 'There is nothing else to do.</div>';
+    setTimeout(function(){ location.reload(); }, 3500);
+  }catch(e){
+    btn.disabled = false; btn.textContent = 'Resume subscription →';
+    sub.textContent = (e && e.message) || 'Could not resume your subscription. Please try again.';
+  }
+}
+
 function daysLeft(iso){if(!iso)return 0;return Math.max(0,Math.ceil((new Date(iso)-new Date())/864e5));}
 
 function render(sub){
@@ -326,7 +341,7 @@ function render(sub){
     trial_expiring: '<div class="upgrade-card amber-grad"><div class="up-eyebrow">⏰ Trial ending in '+d+' day'+(d===1?'':'s')+'</div><div class="up-title">Don\'t lose access to your 9 models</div><div class="up-sub">Subscribe now to keep working without interruption. Annual billing saves $24 versus monthly.</div><div class="up-actions"><button class="up-btn white amber-text" onclick="CapPlanAuth.startCheckout(\'personal\',\'monthly\')">Monthly — $12/month</button><button class="up-btn white amber-text" onclick="CapPlanAuth.startCheckout(\'personal\',\'annual\')">Annual — $10/month · Save $24</button></div></div>',
     trial_expired:  '<div class="upgrade-card red-grad"><div class="up-eyebrow">🔒 Trial ended</div><div class="up-title">Restore access to all 9 models</div><div class="up-sub">Your trial has ended. Subscribe to get back to work.</div><div class="up-actions"><button class="up-btn white red-text" onclick="CapPlanAuth.startCheckout(\'personal\',\'monthly\')">Monthly — $12/month</button><button class="up-btn white red-text" onclick="CapPlanAuth.startCheckout(\'personal\',\'annual\')">Annual — $10/month · Save $24</button></div></div>',
     paid_lapsed:    (sub.failedPayment ? '<div class="upgrade-card red-grad"><div class="up-eyebrow">⚠️ Payment issue</div><div class="up-title">Your subscription needs attention</div><div class="up-sub">There was a problem with your last payment. Update your billing details to restore access.</div><div class="up-actions"><button class="up-btn white red-text" onclick="CapPlanAuth.openBillingPortal()">Update billing →</button></div></div>' : '<div class="upgrade-card red-grad"><div class="up-eyebrow">Subscription ended</div><div class="up-title">Your subscription has ended</div><div class="up-sub">Subscribe again to restore all 9 models. Anything you saved is still in this browser and opens again when you subscribe.</div><div class="up-actions"><button class="up-btn white red-text" onclick="CapPlanAuth.startCheckout(\''+sub.suite+'\',\'monthly\')">Subscribe again →</button></div></div>'),
-    paid_cancelled: '<div class="upgrade-card green-grad"><div class="up-eyebrow">📅 Subscription ending</div><div class="up-title">You still have full access for now</div><div class="up-sub">Your access runs until the end of your billing period. Changed your mind?</div><div class="up-actions"><button class="up-btn white" onclick="CapPlanAuth.openBillingPortal()">Reactivate subscription →</button></div></div>'
+    paid_cancelled: '<div class="upgrade-card green-grad"><div class="up-eyebrow">📅 Subscription ending</div><div class="up-title">You still have full access for now</div><div class="up-sub">Your access runs until '+fmt(sub.renewsAt)+'. Changed your mind?</div><div class="up-actions"><button class="up-btn white" onclick="resumePlan(this,\''+sub.suite+'\')">Resume subscription →</button></div></div>'
   };
   up.innerHTML = upMap[sub.state] ? '<div style="margin-bottom:16px">'+upMap[sub.state]+'</div>' : '';
   var payNote = (typeof CapPlanAuth!=='undefined' && CapPlanAuth.paymentNoticeHtml) ? CapPlanAuth.paymentNoticeHtml(sub) : '';

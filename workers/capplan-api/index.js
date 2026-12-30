@@ -83,6 +83,21 @@ async function handleBillingPortal(request, env) {
   if (!claims) return json({ error: 'Please sign in again.' }, 401);
 
   const rows = await getRows(env, claims.sub);
+
+  // One-click resume of a plan that was cancelled but still has paid days left.
+  let body = {};
+  try { body = await request.json(); } catch (e) {}
+  if (body && body.action === 'resume') {
+    const row = rows.find(r => r.suite === body.suite && r.state === 'paid_cancelled' && r.stripe_subscription_id);
+    if (!row) return json({ error: 'There is no cancelled plan to resume.' }, 404);
+    let sub = await stripe(env, 'POST', `/subscriptions/${enc(row.stripe_subscription_id)}`, { cancel_at_period_end: 'false' });
+    if (sub.cancel_at) sub = await stripe(env, 'POST', `/subscriptions/${enc(row.stripe_subscription_id)}`, { cancel_at: '' });
+    await syncSubscription(env, sub, { userId: claims.sub });
+    const endSec = sub.current_period_end
+      ?? (sub.items && sub.items.data[0] && sub.items.data[0].current_period_end);
+    return json({ ok: true, renewsAt: endSec ? new Date(endSec * 1000).toISOString() : null });
+  }
+
   const customerId = (rows.find(r => r.stripe_customer_id) || {}).stripe_customer_id;
   if (!customerId) return json({ error: 'No billing account yet.' }, 404);
 
