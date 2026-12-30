@@ -282,7 +282,7 @@ function render(sub){
     stats = [
       {label:'Status',           value: sub.state==='paid_lapsed'?'Lapsed': sub.state==='paid_cancelled'?'Cancelling':'Active', cls: ['paid_lapsed','paid_cancelled'].includes(sub.state)?'amber':'brand'},
       {label:'Models available', value: sub.state==='paid_lapsed'?'1':'13'},
-      {label: isPaid?'Renews':'Access ended', value: fmt(isPaid?sub.renewsAt:sub.endedAt)}
+      {label: sub.state==='paid_cancelled'?'Access until':isPaid?'Renews':'Access ended', value: fmt(isPaid?sub.renewsAt:sub.endedAt)}
     ];
   }
   document.getElementById('statStrip').innerHTML = stats.map(function(s){
@@ -320,7 +320,7 @@ function render(sub){
     rows = [
       {l:'Plan',    v: sub.billing==='monthly'?'Monthly · $37/month':'Annual · $30/month ($360/year)'},
       {l:'Status',  v: sub.state==='paid_cancelled'?'Cancels '+fmt(sub.renewsAt):'Active', cls: sub.state==='paid_cancelled'?'amber':'green'},
-      {l:'Renewal', v: sub.state==='paid_cancelled'?'—':fmt(sub.renewsAt)},
+      {l:'Renewal', v: sub.state==='paid_cancelled'?'Will not renew':fmt(sub.renewsAt)},
       {l:'Email',   v: sub.email}
     ];
   } else if(isTrial && sub.state!=='trial_expired'){
