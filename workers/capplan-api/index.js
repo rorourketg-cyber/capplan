@@ -420,6 +420,8 @@ async function syncSubscription(env, sub, hint) {
   if (paymentFailedAt !== undefined) row.payment_failed_at = paymentFailedAt;
   // A recovered card lets the next failure send its own notice.
   if (paymentFailedAt === null) row.email_payment_failed_sent = false;
+  // A resumed plan lets a later cancellation send its own confirmation email.
+  if (state === 'paid_monthly' || state === 'paid_annual') row.email_cancelled_sent = false;
   // A plan that has ended lets the next purchase send a fresh payment-received email.
   if (state === 'paid_lapsed') row.email_paid_received_sent = false;
 
